@@ -1,99 +1,12 @@
-{% extends "base.html" %}
-{% block content %}
-{% load static %}
-
-<div class="mb-6 flex items-start justify-between">
-  <div>
-    <h1 class="text-3xl font-bold">🧱 Drillholes</h1>
-    <p class="text-gray-600 dark:text-gray-400 mt-2">Drilling locations and data</p>
-  </div>
-  <a href="{% url 'drillhole_import' %}" class="px-4 py-2 bg-cyan-600 text-white text-sm font-semibold rounded-lg hover:bg-cyan-700">
-    + Import Data
-  </a>
-</div>
-
-{% if model_exists %}
-  {% if page and page.object_list %}
-    <div class="bg-white dark:bg-gray-900 rounded-xl shadow overflow-hidden">
-      <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700" id="drillhole-table">
-        <thead class="bg-gray-50 dark:bg-gray-800">
-          <tr>
-            <th class="px-4 py-3 w-10">
-              <input type="checkbox" id="select-all-dh"
-                     class="rounded border-gray-300 dark:border-gray-600 text-cyan-600 cursor-pointer"
-                     title="Select all">
-            </th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Name</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Type</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Organisation</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Project</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Prospect</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Depth (m)</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Created</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
-          </tr>
-        </thead>
-        <tbody class="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
-          {% for drillhole in page.object_list %}
-            <tr class="hover:bg-gray-50 dark:hover:bg-gray-800 drillhole-row" data-id="{{ drillhole.pk }}">
-              <td class="px-4 py-4">
-                <input type="checkbox" name="drillhole_ids" value="{{ drillhole.pk }}"
-                       class="dh-row-checkbox rounded border-gray-300 dark:border-gray-600 text-cyan-600 cursor-pointer">
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap font-medium text-gray-900 dark:text-gray-100">{{ drillhole.name }}</td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">{{ drillhole.drill_type|default:"—" }}</td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">{{ drillhole.organisation.name }}</td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">{{ drillhole.process.name }}</td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">
-                {% if drillhole.prospect %}
-                  <a href="{% url 'prospect_detail' drillhole.prospect.pk %}"
-                     class="text-cyan-600 dark:text-cyan-400 hover:underline">{{ drillhole.prospect.name }}</a>
-                {% else %}
-                  <span class="text-gray-400 dark:text-gray-500">—</span>
-                {% endif %}
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">{{ drillhole.depth|default:"—" }}</td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">{{ drillhole.created_at|date:"M d, Y" }}</td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm">
-                <a href="{% url 'drillhole_detail' drillhole.pk %}" class="text-cyan-600 dark:text-cyan-400 hover:underline">View</a>
-              </td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-
-    <!-- Pagination -->
-    {% if page.has_other_pages %}
-      <div class="mt-8 flex justify-center gap-2">
-        {% if page.has_previous %}
-          <a href="?page={{ page.previous_page_number }}" class="px-4 py-2 border dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800">Previous</a>
-        {% endif %}
-        <span class="px-4 py-2 bg-cyan-100 dark:bg-cyan-900/40 text-cyan-700 dark:text-cyan-400 rounded-lg">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
-        {% if page.has_next %}
-          <a href="?page={{ page.next_page_number }}" class="px-4 py-2 border dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800">Next</a>
-        {% endif %}
-      </div>
-    {% endif %}
-
-  {% else %}
-    <div class="bg-white dark:bg-gray-900 rounded-xl shadow p-12 text-center">
-      <p class="text-gray-500 dark:text-gray-400 text-lg mb-4">No drillholes found</p>
-      <p class="text-gray-400 dark:text-gray-500 mb-6">Import drillhole data to get started</p>
-      <a href="{% url 'drillhole_import' %}" class="inline-block px-6 py-3 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700">Import Data</a>
-    </div>
-  {% endif %}
-{% else %}
-  <div class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 rounded-xl p-8 text-center">
-    <p class="text-yellow-800 dark:text-yellow-400 font-semibold mb-2">⚠️ Drillhole Model Not Implemented</p>
-    <p class="text-yellow-700 dark:text-yellow-400 text-sm">The Drillhole model is not yet available in the system.</p>
-  </div>
-{% endif %}
-
-<!-- Floating bulk-action bar (hidden until rows selected) -->
+{% extends 'base.html' %}{% load workspace_tags %}{% block title %}Drillholes — MINDS{% endblock %}{% block content %}
+<div class="page-heading"><div><h1>Drillholes</h1><p>Collar locations, geological intervals and linked prospect evidence.</p></div><div class="actions"><a class="button" href="{% workspace_url 'map_view' %}">View on map</a>{% if workspace.can_import %}{% if workspace.can_import %}<a class="button primary" href="{% workspace_url 'drillhole_import' %}">Import data</a>{% endif %}{% endif %}</div></div>
+{% if unmapped_count %}<div class="notice warning">{{ unmapped_count }} drillhole{{ unmapped_count|pluralize }} without collar coordinates. These remain available in the register and do not appear on the map.</div>{% endif %}
+<form method="get" class="filter-bar">{% if workspace.project %}<input type="hidden" name="project" value="{{ workspace.project.pk }}">{% endif %}<div><label for="hole-search">Search drillholes</label><input id="hole-search" name="q" value="{{ request.GET.q }}" placeholder="Drillhole name"></div><div><label for="hole-position">Map position</label><select id="hole-position" name="position"><option value="">All positions</option><option value="unmapped" {% if request.GET.position == 'unmapped' %}selected{% endif %}>Coordinates missing</option></select></div><button class="button" type="submit">Apply filters</button><a href="{% workspace_url 'drillholes' %}">Clear filters</a></form>
+<section class="panel"><div class="table-scroll" role="region" aria-label="Drillhole register" tabindex="0"><table id="drillhole-table"><thead><tr>{% if workspace.can_author %}<th><input type="checkbox" id="select-all-dh" aria-label="Select all drillholes on this page"></th>{% endif %}<th>Drillhole</th><th class="numeric">Depth (m)</th><th>Collar position</th><th>Project / prospect</th><th>Actions</th></tr></thead><tbody>{% for drillhole in page %}<tr>{% if workspace.can_author %}<td><input type="checkbox" class="dh-row-checkbox" value="{{ drillhole.pk }}" aria-label="Select {{ drillhole.name }}"></td>{% endif %}<td><a href="{% workspace_url 'drillhole_detail' drillhole.pk %}">{{ drillhole.name }}</a><small class="block muted">{{ drillhole.drill_type|default:'Type not recorded' }}</small></td><td class="numeric">{{ drillhole.depth|default_if_none:'—' }}</td><td>{% if drillhole.collar_location %}Mapped{% else %}<span class="badge warning">Coordinates missing</span>{% endif %}</td><td>{{ drillhole.process.name|default:'No project' }}{% if drillhole.prospect %}<small class="block"><a href="{% workspace_url 'prospect_detail' drillhole.prospect.pk %}">{{ drillhole.prospect.name }}</a></small>{% endif %}</td><td><a href="{% workspace_url 'drillhole_detail' drillhole.pk %}">View record</a></td></tr>{% empty %}<tr><td colspan="6"><div class="empty-state"><strong>No drillholes match this view</strong>Try another name, clear filters or choose a different project.{% if workspace.can_import %}<p class="mt-4">{% if workspace.can_import %}<a href="{% workspace_url 'drillhole_import' %}">Import drillhole data</a>{% endif %}</p>{% endif %}</div></td></tr>{% endfor %}</tbody></table></div></section>{% include 'core/partials/pagination.html' %}
+{% if workspace.can_author %}<!-- Floating bulk-action bar (hidden until rows selected) -->
 <div id="bulk-action-bar"
      class="hidden fixed bottom-0 left-64 right-0 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700 shadow-lg z-40">
-  <form method="post" action="{% url 'bulk_assign_drillholes' %}" id="bulk-assign-form"
+  <form method="post" action="{% workspace_url 'bulk_assign_drillholes' %}" id="bulk-assign-form"
         class="max-w-5xl mx-auto flex items-center gap-4 px-6 py-4">
     {% csrf_token %}
     <div id="bulk-hidden-ids"></div>
@@ -167,4 +80,4 @@
 })();
 </script>
 
-{% endblock %}
+{% endif %}{% endblock %}

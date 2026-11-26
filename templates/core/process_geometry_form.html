@@ -1,17 +1,19 @@
 {% extends "base.html" %}
+{% load workspace_tags %}
 {% load static %}
 
 {% block head_extra %}
-<link href="https://unpkg.com/maplibre-gl@5.5.0/dist/maplibre-gl.css" rel="stylesheet" />
-<script src="https://unpkg.com/maplibre-gl@5.5.0/dist/maplibre-gl.js"></script>
+<link href="{% static 'vendor/maplibre-gl.css' %}" rel="stylesheet" />
+<script src="{% static 'vendor/maplibre-gl.js' %}"></script>
 {% endblock %}
 
+{% block title %}Process geometry form — MINDS{% endblock %}
 {% block content %}
 
 <div class="mb-4 text-sm text-gray-600 dark:text-gray-400">
   <a href="{% url 'projects' %}" class="hover:text-cyan-600 dark:hover:text-cyan-400">Projects</a>
   <span class="mx-2">/</span>
-  <a href="{% url 'project_detail' process.pk %}" class="hover:text-cyan-600 dark:hover:text-cyan-400">{{ process.name }}</a>
+  <a href="{% workspace_url 'project_detail' process.pk %}" class="hover:text-cyan-600 dark:hover:text-cyan-400">{{ process.name }}</a>
   <span class="mx-2">/</span>
   <span class="text-gray-900 dark:text-gray-100">Edit Boundary</span>
 </div>
@@ -24,13 +26,7 @@
     <form method="post" novalidate>
       {% csrf_token %}
 
-      {% if messages %}
-        {% for msg in messages %}
-          <div class="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 rounded-lg">
-            <p class="text-red-600 dark:text-red-400 text-sm">{{ msg }}</p>
-          </div>
-        {% endfor %}
-      {% endif %}
+
 
       <!-- Draw controls -->
       <div class="flex gap-2 mb-2">
@@ -66,7 +62,7 @@
                 class="px-6 py-2 bg-cyan-600 dark:bg-cyan-700 text-white text-sm font-semibold rounded-lg hover:bg-cyan-700 dark:hover:bg-cyan-600">
           Save Boundary
         </button>
-        <a href="{% url 'project_detail' process.pk %}" class="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300">Cancel</a>
+        <a href="{% workspace_url 'project_detail' process.pk %}" class="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300">Cancel</a>
       </div>
     </form>
   </div>

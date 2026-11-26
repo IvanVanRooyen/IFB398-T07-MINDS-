@@ -4,9 +4,9 @@ An exploration and mining knowledge system that connects geological records, tec
 
 MINDS brings the evidence behind an exploration decision into one workflow: manage project data, investigate a prospect, inspect supporting records, prepare a report and review a fixed revision. Reports can combine authored narrative, optional evidence-scoped AI drafting, geological tables and a collar-location figure.
 
-**Status:** active development. The current application has been verified with 600 automated tests and targeted browser/file-format checks. A supported local profile and CI workflow cover setup, migrations, lint, tests and synthetic HTTP/worker checks. Broader interface work and production deployment remain in progress. There is no public demo release yet.
+**Status:** active development. The current application has been verified with 622 automated tests and targeted browser/file-format checks. A supported local profile and CI workflow cover setup, migrations, lint, tests and synthetic HTTP/worker checks. The workspace redesign and isolated end-to-end journeys are verified; a private review preview is available. Public release and production operations remain separate work.
 
-[Architecture](docs/ARCHITECTURE.md) · [Development setup](docs/DEVELOPMENT.md) · [Verification](docs/VERIFICATION.md) · [Roadmap](docs/ROADMAP.md)
+[Workspace design](DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Development setup](docs/DEVELOPMENT.md) · [Verification](docs/VERIFICATION.md) · [Roadmap](docs/ROADMAP.md)
 
 ## The workflow
 
@@ -32,6 +32,18 @@ MINDS brings the evidence behind an exploration decision into one workflow: mana
 | Evaluation | Versioned synthetic retrieval/citation cases and an offline regression command |
 
 JORC/VALMIN-labelled review routes support human review. They do not establish certification or regulatory compliance. Citation feedback checks labels and literal excerpt matches; it does not prove factual or semantic support.
+
+## Workspace
+
+A persistent project selector and five labelled destinations organise the application: Overview, Projects, Investigation, Data library, and Reports & review. The investigation screen connects a drillhole index, map, selected record, source documents and report revisions. Unmapped collars remain discoverable. Role-aware actions expose imports, authorship and review where permitted.
+
+The lighter charcoal/sage interface uses a full-height desktop sidebar and a native mobile menu. Search, pagination and linked forms retain validated project scope. Essential creation, upload, import, save and review submissions work without JavaScript; interactive mapping and the enhanced editor add to those native flows.
+
+![MINDS investigation workspace showing the project record index, drillhole map and selected geological evidence](docs/images/investigation.png)
+
+*Actual application with synthetic exploration records. Basemap © OpenStreetMap contributors; attribution is retained in the interface.*
+
+[Design system](DESIGN.md) · [UX findings and acceptance evidence](docs/UX-REVIEW.md)
 
 ## Architecture
 
@@ -98,9 +110,9 @@ docker compose -f compose.dev.yml --profile test run --rm checks sh scripts/audi
 docker compose -f compose.dev.yml exec -T web python -m scripts.smoke
 ```
 
-The checked-in [CI workflow](.github/workflows/ci.yml) runs on pushes and pull requests. It builds locked dependencies, checks lock/export consistency and whole-repository lint, applies migrations, checks schema drift, runs the PostGIS suite and offline evaluation, audits runtime dependencies, then checks the synthetic HTTP/worker workflow. The same commands run locally. Hosted execution begins when the workflow is pushed; no GitHub success badge is claimed from local verification.
+The checked-in [CI workflow](.github/workflows/ci.yml) runs on pushes and pull requests. It rebuilds the locked frontend CSS and rejects generated drift, builds locked Python dependencies, checks lock/export consistency and whole-repository lint, applies migrations, checks schema drift, runs the PostGIS suite and offline evaluation, audits runtime dependencies, then checks the synthetic HTTP/worker workflow. The same commands run locally. Hosted execution begins when the workflow is pushed; no GitHub success badge is claimed from local verification.
 
-The last verified suite, on 19 November 2026, passed **600 tests**, including real transaction/concurrency and seed/reset regressions. HTTP checks verify private document bytes, authenticated routes and manual drafting completed by a separate worker. Test settings use isolated files/cache and prevent real model access.
+The last verified suite, on 20 November 2026, passed **622 tests**, including real transaction/concurrency and seed/reset regressions. HTTP checks verify private document bytes, authenticated routes and manual drafting completed by a separate worker. Test settings use isolated files/cache and prevent real model access.
 
 The authored passage benchmark selects the annotated answer span in **8/10** answerable cases, compared with **2/10** for leading excerpts. Fourteen citation regression cases pass. These are synthetic development results, not independent benchmarks or measurements of real-model factual accuracy. [Evaluation scope and known misses](docs/ai/QUALITY.md).
 
@@ -119,6 +131,9 @@ core/
   migrations/           Database schema history
   tests/                Unit, integration, concurrency and file-format tests
 templates/              Application interface
+static/                 Packaged interface assets and third-party notices
+assets/                 Tailwind CSS input
+core/workspace.py       Shared project context and navigation capabilities
 infra/                  Application container and optional telemetry
 fixtures/               Original seed data and example documents
 docs/                   Architecture, behavior, verification and roadmap
@@ -126,7 +141,7 @@ docs/                   Architecture, behavior, verification and roadmap
 
 ## Current limits and next work
 
-The next milestone is the end-to-end UX pass: project → map → prospect → evidence → report, with responsive navigation, static assets and accessible error/empty states.
+The connected workspace retains project context across investigation, the data library and reports/review. Responsive navigation, native project/prospect forms, locally packaged interface assets and manual report workflows are implemented. The next review is hands-on feedback on the private preview, followed by targeted refinements and release preparation.
 
 Further work includes metre-correct spatial queries and stronger relationship validation, real-model/domain evaluation, richer report sections and filters, a meaningful mining-mode example, immutable export packages and a controlled demonstration environment. Geological appendices currently use fixed schemas and bounded record counts; the collar figure is a local schematic, not a survey plan.
 

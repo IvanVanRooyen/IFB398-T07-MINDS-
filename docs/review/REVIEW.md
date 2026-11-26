@@ -12,7 +12,7 @@ An isolated baseline test run had 431 tests, with 424 passing, five failures and
 
 Subsequent changes centralise access checks, preserve private downloads and classification, make imports/document versions safer, add stable report series/review snapshots, connect evidence-scoped composition, add ranked passages/citation regressions, move drafting into durable jobs and support manual outlines plus geological appendices/exports.
 
-The current suite has 600 passing tests. [Verification](../VERIFICATION.md) records its scope and limitations. The implementation does not require a framework rewrite to complete its current product workflows.
+The current suite has 606 passing tests. [Verification](../VERIFICATION.md) records its scope and limitations. The implementation does not require a framework rewrite to complete its current product workflows.
 
 ## Still open
 

@@ -1,46 +1,6 @@
-{% extends "base.html" %}
-{% block content %}
-{% load static %}
-
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
-  <div class="bg-white dark:bg-gray-900 rounded-xl p-5 shadow">
-    <p class="text-sm text-gray-500 dark:text-gray-400">Projects</p>
-    <p class="text-3xl font-bold text-cyan-400">{{ metrics.project_count }}</p>
-  </div>
-  <div class="bg-white dark:bg-gray-900 rounded-xl p-5 shadow">
-    <p class="text-sm text-gray-500 dark:text-gray-400">Documents</p>
-    <p class="text-3xl font-bold text-cyan-400">{{ metrics.document_count }}</p>
-  </div>
-  <div class="bg-white dark:bg-gray-900 rounded-xl p-5 shadow">
-    <p class="text-sm text-gray-500 dark:text-gray-400">Prospects</p>
-    <p class="text-3xl font-bold text-cyan-400">{{ metrics.prospect_count }}</p>
-  </div>
-  <div class="bg-white dark:bg-gray-900 rounded-xl p-5 shadow">
-    <p class="text-sm text-gray-500 dark:text-gray-400">Drillholes</p>
-    <p class="text-3xl font-bold text-cyan-400">{{ metrics.drillhole_count }}</p>
-  </div>
-  <div class="bg-white dark:bg-gray-900 rounded-xl p-5 shadow">
-    <p class="text-sm text-gray-500 dark:text-gray-400">Tenements</p>
-    <p class="text-3xl font-bold text-cyan-400">{{ metrics.tenement_count }}</p>
-  </div>
-</div>
-
-<!-- 📋 Recent Documents -->
-<div class="bg-white dark:bg-gray-900 rounded-xl shadow">
-  <div class="p-4 border-b dark:border-gray-700 flex items-center justify-between">
-    <h3 class="font-semibold dark:text-gray-100">Recent Documents</h3>
-    <a href="{% url 'upload' %}" class="text-sm text-cyan-600 dark:text-cyan-400 hover:underline">Upload new</a>
-  </div>
-  <ul class="divide-y dark:divide-gray-700">
-    {% for d in recent_docs %}
-      <li class="p-4 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-800">
-        <span class="truncate dark:text-gray-200">{{ d.title }}</span>
-        <span class="text-xs text-gray-400 dark:text-gray-500">{{ d.created_at|date:"M d, Y" }}</span>
-      </li>
-    {% empty %}
-      <li class="p-4 text-gray-500 dark:text-gray-400">No documents yet.</li>
-    {% endfor %}
-  </ul>
-</div>
-
+{% extends 'base.html' %}{% load workspace_tags %}{% block title %}Overview — MINDS{% endblock %}{% block content %}
+<div class="page-heading"><div><h1>{% if workspace.project %}{{ workspace.project.name }}{% else %}Workspace overview{% endif %}</h1><p>Connect geological records and source evidence with investigation and technical review.</p></div><div class="actions">{% if workspace.can_author %}{% if workspace.can_upload %}<a class="button" href="{% workspace_url 'upload' %}">Add evidence</a>{% endif %}{% if workspace.can_compose %}<a class="button primary" href="{% workspace_url 'report_compose' %}">Prepare report</a>{% endif %}{% endif %}</div></div>
+<div class="work-areas"><a href="{% workspace_url 'map_view' %}"><strong>Investigation</strong><small>{{ metrics.prospect_count }} prospect{{ metrics.prospect_count|pluralize }} · Explore maps and linked records</small></a><a href="{% workspace_url 'documents' %}"><strong>Data management</strong><small>{{ metrics.document_count }} source document{{ metrics.document_count|pluralize }} · {{ metrics.drillhole_count }} drillhole{{ metrics.drillhole_count|pluralize }}</small></a><a href="{% workspace_url 'report_list' %}"><strong>Reports &amp; review</strong><small>{{ draft_count }} draft{{ draft_count|pluralize }} · {{ review_count }} under review</small></a></div>
+<div class="overview-columns"><div><section class="panel"><div class="panel-heading"><h2>{% if workspace.project %}Project records{% else %}Projects{% endif %}</h2><a href="{% url 'projects' %}">View projects</a></div>{% for project in recent_projects %}<a class="record-row" href="{% url 'project_detail' project.pk %}"><div><strong>{{ project.name }}</strong><small>{{ project.get_mode_display }}{% if project.commodity %} · {{ project.commodity }}{% endif %}</small></div><span>Open project →</span></a>{% empty %}<div class="empty-state"><strong>No projects yet</strong>Create a project to organise exploration records and evidence.{% if workspace.can_author %}<p class="mt-4"><a class="button" href="{% url 'create_project' %}">Create project</a></p>{% endif %}</div>{% endfor %}</section><section class="panel mt-section"><div class="panel-heading"><h2>Source evidence</h2><a href="{% workspace_url 'documents' %}">Open library</a></div>{% for doc in recent_docs %}<a href="{% workspace_url 'document_detail' doc.pk %}" class="record-row"><div><strong>{{ doc.title }}</strong><small>{{ doc.doc_type|default:'Document' }}{% if doc.process %} · {{ doc.process.name }}{% else %} · Organisation-wide{% endif %}</small></div><span>{{ doc.created_at|date:'d M Y' }}</span></a>{% empty %}<div class="empty-state"><strong>No source documents yet</strong>Upload a document to make evidence available for investigation and reporting.</div>{% endfor %}</section></div>
+<div><section class="panel"><div class="panel-heading"><h2>Data attention</h2><a href="{% workspace_url 'drillholes' %}">Open register</a></div>{% for hole in unmapped_holes %}<a class="record-row" href="{% workspace_url 'drillhole_detail' hole.pk %}"><div><strong>{{ hole.name }}</strong><small>Not on the map: collar coordinates are missing.</small></div><span class="badge warning">Unmapped</span></a>{% empty %}<div class="empty-state">{% if metrics.drillhole_count %}All drillholes in this scope have collar locations.{% else %}Coordinate gaps will appear here after drillhole records are added.{% endif %}</div>{% endfor %}{% if unmapped_count > 5 %}<div class="panel-body">{{ unmapped_count }} records need coordinates. <a href="{% workspace_url 'drillholes' %}&amp;position=unmapped">View gaps</a></div>{% endif %}</section><section class="panel mt-section"><div class="panel-heading"><h2>Working reports</h2><a href="{% workspace_url 'report_list' %}">View reports</a></div>{% for report in recent_reports %}<a class="record-row" href="{% workspace_url 'saved_report_editor' report.pk %}"><div><strong>{{ report.title }}</strong><small>Version {{ report.version_number }}{% if report.process %} · {{ report.process.name }}{% endif %}</small></div><span class="badge">{{ report.get_status_display }}</span></a>{% empty %}<div class="empty-state"><strong>No reports yet</strong>Start with a manual outline or choose optional AI-assisted drafting.</div>{% endfor %}</section></div></div>
 {% endblock %}

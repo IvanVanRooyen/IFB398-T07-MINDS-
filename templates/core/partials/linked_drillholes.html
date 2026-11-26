@@ -1,8 +1,9 @@
+{% load workspace_tags %}
 <div id="linked-drillholes" class="bg-white dark:bg-gray-900 rounded-xl shadow max-w-4xl p-6 mt-6">
   <div class="flex items-center justify-between mb-4">
     <h2 class="text-lg font-semibold">Drillholes</h2>
     <button
-      hx-get="{% url 'drillhole_link_picker' %}?prospect_id={{ prospect.pk }}"
+      hx-get="{% workspace_url 'drillhole_link_picker' %}?prospect_id={{ prospect.pk }}"
       hx-target="#drillhole-modal-container"
       hx-swap="innerHTML"
       class="px-4 py-2 bg-cyan-600 text-white text-sm rounded-lg hover:bg-cyan-700">
@@ -12,7 +13,7 @@
   <div id="drillhole-modal-container"></div>
 
   {% if drillholes %}
-    <table class="w-full text-sm">
+    <div class="table-scroll" role="region" aria-label="Records table" tabindex="0"><table class="w-full text-sm">
       <thead class="text-left text-gray-500 dark:text-gray-400 border-b dark:border-gray-700">
         <tr>
           <th class="pb-2">Name</th>
@@ -25,14 +26,14 @@
         {% for dh in drillholes %}
         <tr>
           <td class="py-2">
-            <a href="{% url 'drillhole_detail' dh.pk %}" class="text-cyan-700 dark:text-cyan-400 hover:underline font-medium">
+            <a href="{% workspace_url 'drillhole_detail' dh.pk %}" class="text-cyan-700 dark:text-cyan-400 hover:underline font-medium">
               {{ dh.name }}
             </a>
           </td>
           <td class="py-2 text-gray-500 dark:text-gray-400">{{ dh.get_drill_type_display|default:"—" }}</td>
           <td class="py-2 text-gray-500 dark:text-gray-400">{{ dh.depth|default:"—" }}</td>
           <td class="py-2 text-right">
-            <form hx-post="{% url 'unlink_drillhole' dh.pk %}"
+            <form hx-post="{% workspace_url 'unlink_drillhole' dh.pk %}"
                   hx-target="#linked-drillholes"
                   hx-swap="outerHTML"
                   method="post">
@@ -43,7 +44,7 @@
         </tr>
         {% endfor %}
       </tbody>
-    </table>
+    </table></div>
   {% else %}
     <p class="text-gray-400 dark:text-gray-500 text-sm">No drillholes linked yet. Use the button above to associate drillholes with this prospect.</p>
   {% endif %}

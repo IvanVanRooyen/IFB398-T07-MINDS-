@@ -1,24 +1,26 @@
 {% extends "base.html" %}
+{% load workspace_tags %}
 {% load static %}
 
 {% block head_extra %}
-<link href="https://unpkg.com/maplibre-gl@5.5.0/dist/maplibre-gl.css" rel="stylesheet" />
-<script src="https://unpkg.com/maplibre-gl@5.5.0/dist/maplibre-gl.js"></script>
+<link href="{% static 'vendor/maplibre-gl.css' %}" rel="stylesheet" />
+<script src="{% static 'vendor/maplibre-gl.js' %}"></script>
 {% endblock %}
 
+{% block title %}Prospect detail — MINDS{% endblock %}
 {% block content %}
 
 <!-- Breadcrumb -->
 <div class="mb-4 text-sm text-gray-600 dark:text-gray-400">
-  <a href="{% url 'prospects' %}" class="hover:text-cyan-600">Prospects</a>
+  <a href="{% workspace_url 'prospects' %}" class="hover:text-cyan-600">Prospects</a>
   <span class="mx-2">/</span>
   <span class="text-gray-900 dark:text-gray-100">{{ prospect.name }}</span>
 </div>
 
 <!-- Header Card -->
 <div class="bg-white dark:bg-gray-900 rounded-xl shadow-lg overflow-hidden max-w-4xl mb-6">
-  <div class="bg-gradient-to-r from-cyan-600 to-blue-600 text-white p-6">
-    <h1 class="text-3xl font-bold mb-1">💎 {{ prospect.name }}</h1>
+  <div class="bg-gray-700 text-white p-6">
+    <h1 class="text-3xl font-bold mb-1"> {{ prospect.name }}</h1>
     <p class="text-cyan-100 text-sm">{{ prospect.process.name }} &mdash; {{ prospect.organisation.name }}</p>
   </div>
 
@@ -31,7 +33,7 @@
     <div>
       <p class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">Project</p>
       <p class="font-medium">
-        <a href="{% url 'project_detail' prospect.process.pk %}" class="text-cyan-600 dark:text-cyan-400 hover:underline">
+        <a href="{% workspace_url 'project_detail' prospect.process.pk %}" class="text-cyan-600 dark:text-cyan-400 hover:underline">
           {{ prospect.process.name }}
         </a>
       </p>
@@ -71,12 +73,12 @@
 
   <!-- Actions -->
   <div class="p-6 bg-gray-50 dark:bg-gray-800 flex gap-3">
-    <a href="{% url 'prospects' %}" class="text-cyan-600 dark:text-cyan-400 hover:underline text-sm">
+    <a href="{% workspace_url 'prospects' %}" class="text-cyan-600 dark:text-cyan-400 hover:underline text-sm">
       ← Back to Prospects
     </a>
-    <a href="{% url 'edit_prospect' prospect.pk %}" class="text-cyan-600 dark:text-cyan-400 hover:text-cyan-800 text-sm">
-      ✏️ Edit Prospect
-    </a>
+    {% if workspace.can_field %}<a href="{% workspace_url 'edit_prospect' prospect.pk %}" class="text-cyan-600 dark:text-cyan-400 hover:text-cyan-800 text-sm">
+       Edit Prospect
+    </a>{% endif %}
   </div>
 </div>
 
@@ -102,7 +104,7 @@
   <div class="flex items-center justify-between mb-4">
     <h2 class="text-lg font-semibold">Linked Documents</h2>
     <button
-      hx-get="{% url 'doc_link_picker' %}?content_type=prospect&object_id={{ prospect.pk }}"
+      hx-get="{% workspace_url 'doc_link_picker' %}?content_type=prospect&object_id={{ prospect.pk }}"
       hx-target="#link-modal-container"
       hx-swap="innerHTML"
       class="px-4 py-2 bg-cyan-600 text-white text-sm rounded-lg hover:bg-cyan-700">
@@ -116,13 +118,13 @@
       {% for link in doc_links %}
       <li class="py-3 flex items-center justify-between">
         <div>
-          <a href="{% url 'document_detail' link.document.pk %}" class="font-medium text-cyan-700 hover:underline">
+          <a href="{% workspace_url 'document_detail' link.document.pk %}" class="font-medium text-cyan-700 hover:underline">
             {{ link.document.title }}
           </a>
           <span class="ml-2 text-xs text-gray-400 dark:text-gray-500">{{ link.document.doc_type }}</span>
           <p class="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Linked {{ link.created_at|date:"M d, Y" }}{% if link.created_by %} by {{ link.created_by.username }}{% endif %}</p>
         </div>
-        <form hx-post="{% url 'delete_doc_link' link.pk %}"
+        <form hx-post="{% workspace_url 'delete_doc_link' link.pk %}"
               hx-target="#linked-documents"
               hx-swap="outerHTML"
               method="post"
@@ -145,7 +147,7 @@
 <div class="bg-white dark:bg-gray-900 rounded-xl shadow max-w-4xl p-6 mt-6">
   <div class="flex items-center justify-between mb-4">
     <h2 class="text-lg font-semibold">Reports</h2>
-    <form method="post" action="{% url 'generate_prospect_report' prospect.pk %}" class="inline">
+    <form method="post" action="{% workspace_url 'generate_prospect_report' prospect.pk %}" class="inline">
       {% csrf_token %}
       <input type="hidden" name="request_id" value="{{ request.generation_request_id }}">
       <input type="hidden" name="report_title" value="{{ prospect.name }} — Prospect Report">
@@ -160,7 +162,7 @@
       {% for report in prospect_reports %}
       <li class="py-3 flex items-center justify-between">
         <div>
-          <a href="{% url 'saved_report_editor' report.pk %}" class="font-medium text-cyan-700 hover:underline">
+          <a href="{% workspace_url 'saved_report_editor' report.pk %}" class="font-medium text-cyan-700 hover:underline">
             {{ report.title }}
           </a>
           <p class="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
@@ -194,7 +196,7 @@
   </div>
 
   {% if tenements %}
-    <table class="w-full text-sm">
+    <div class="table-scroll" role="region" aria-label="Records table" tabindex="0"><table class="w-full text-sm">
       <thead class="text-left text-gray-500 dark:text-gray-400 border-b dark:border-gray-700">
         <tr>
           <th class="pb-2">Name</th>
@@ -217,7 +219,7 @@
         </tr>
         {% endfor %}
       </tbody>
-    </table>
+    </table></div>
   {% else %}
     <p class="text-gray-400 dark:text-gray-500 text-sm">No tenements linked to this project.</p>
   {% endif %}
@@ -230,14 +232,14 @@
       <h2 class="text-lg font-semibold">Samples</h2>
       <p class="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Field samples collected at this prospect</p>
     </div>
-    <a href="{% url 'create_sample' %}?prospect={{ prospect.pk }}"
+    <a href="{% workspace_url 'create_sample' %}?prospect={{ prospect.pk }}"
        class="px-4 py-2 bg-cyan-600 text-white text-sm rounded-lg hover:bg-cyan-700">
       + Add Sample
     </a>
   </div>
 
   {% if samples %}
-    <table class="w-full text-sm">
+    <div class="table-scroll" role="region" aria-label="Records table" tabindex="0"><table class="w-full text-sm">
       <thead class="text-left text-gray-500 dark:text-gray-400 border-b dark:border-gray-700">
         <tr>
           <th class="pb-2">Sample</th>
@@ -251,7 +253,7 @@
         {% for sample in samples %}
         <tr>
           <td class="py-2 font-medium">
-            <a href="{% url 'sample_detail' sample.pk %}" class="text-cyan-700 hover:underline">{{ sample.name }}</a>
+            <a href="{% workspace_url 'sample_detail' sample.pk %}" class="text-cyan-700 hover:underline">{{ sample.name }}</a>
           </td>
           <td class="py-2 text-gray-500 dark:text-gray-400">{{ sample.get_sample_type_display|default:"—" }}</td>
           <td class="py-2 text-gray-500 dark:text-gray-400">{{ sample.sample_number|default:"—" }}</td>
@@ -260,7 +262,7 @@
         </tr>
         {% endfor %}
       </tbody>
-    </table>
+    </table></div>
   {% else %}
     <p class="text-gray-400 dark:text-gray-500 text-sm">No samples recorded. Use the button above to add one.</p>
   {% endif %}
@@ -273,14 +275,14 @@
       <h2 class="text-lg font-semibold">Surveys</h2>
       <p class="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Geophysical and geological surveys for this prospect</p>
     </div>
-    <a href="{% url 'create_survey' %}?prospect={{ prospect.pk }}"
+    <a href="{% workspace_url 'create_survey' %}?prospect={{ prospect.pk }}"
        class="px-4 py-2 bg-cyan-600 text-white text-sm rounded-lg hover:bg-cyan-700">
       + Add Survey
     </a>
   </div>
 
   {% if surveys %}
-    <table class="w-full text-sm">
+    <div class="table-scroll" role="region" aria-label="Records table" tabindex="0"><table class="w-full text-sm">
       <thead class="text-left text-gray-500 dark:text-gray-400 border-b dark:border-gray-700">
         <tr>
           <th class="pb-2">Survey</th>
@@ -294,7 +296,7 @@
         {% for survey in surveys %}
         <tr>
           <td class="py-2 font-medium">
-            <a href="{% url 'survey_detail' survey.pk %}" class="text-cyan-700 hover:underline">{{ survey.name }}</a>
+            <a href="{% workspace_url 'survey_detail' survey.pk %}" class="text-cyan-700 hover:underline">{{ survey.name }}</a>
           </td>
           <td class="py-2 text-gray-500 dark:text-gray-400">{{ survey.get_survey_type_display|default:"—" }}</td>
           <td class="py-2 text-gray-500 dark:text-gray-400">{{ survey.contractor|default:"—" }}</td>
@@ -314,7 +316,7 @@
         </tr>
         {% endfor %}
       </tbody>
-    </table>
+    </table></div>
   {% else %}
     <p class="text-gray-400 dark:text-gray-500 text-sm">No surveys recorded. Use the button above to add one.</p>
   {% endif %}

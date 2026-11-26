@@ -2,7 +2,7 @@
 
 ## Supported local environment
 
-The supported local profile is `compose.dev.yml`: Django, a separate report worker, PostgreSQL/PostGIS, Redis and a private filesystem-backed document volume. Only the web app is published, at `http://localhost:8000`, bound to loopback. Database, cache and document storage have no host ports. No model, object-store account or telemetry service is needed for manual report workflows.
+The supported local profile is `compose.dev.yml`: Django, a separate report worker, PostgreSQL/PostGIS, Redis and a private filesystem-backed document volume. Only the web app is published, at `http://localhost:8000` by default, bound to loopback (`WEB_PORT` selects a different local origin port when needed). Database, cache and document storage have no host ports. No model, object-store account or telemetry service is needed for manual report workflows.
 
 Use Docker Engine/Desktop with Compose v2.24 or newer. Linux/amd64 is the verified platform; other architectures need compatible PostGIS images or suitable emulation. The Python image, PostGIS and Redis images are pinned by digest. The Python version is recorded in `.python-version`.
 
@@ -81,9 +81,22 @@ uv export --locked --no-dev --no-emit-project --no-header --output-file infra/we
 
 Rebuild and run checks/audit after dependency changes. Review base-image digests separately; apt packages are installed from the pinned distribution's repositories, so the image build is not claimed to be byte-for-byte reproducible across time. For native execution, install the same GIS libraries and run `uv sync --frozen`; configure development PostGIS/Redis connection variables explicitly. Docker is the supported clean-start path.
 
+## Interface assets
+
+Essential fonts, CSS, HTMX, MapLibre, EasyMDE and editor icons are served from the application. Third-party sources and licences are recorded in [static/vendor/NOTICE.md](../static/vendor/NOTICE.md). Basemap tiles still require network access and retain their provider attribution. `SECURE_REFERRER_POLICY=strict-origin-when-cross-origin` sends the application origin to external tile services without exposing project paths or query strings. Do not override it with `same-origin` or `no-referrer` when using the standard OpenStreetMap tile service; see its [usage policy](https://operations.osmfoundation.org/policies/tiles/). Repeated automated browser checks use local tile fixtures rather than requesting provider tiles.
+
+Generated Tailwind CSS is checked in, so Docker startup requires no Node runtime. When changing template utility classes or the Tailwind configuration, use Node 22 and the locked development dependency:
+
+```bash
+npm ci --ignore-scripts
+npm run build:css
+```
+
+Commit `static/app/tailwind.css` with its source changes. CI repeats the build and fails on drift. Handwritten workspace styles live in `static/app/workspace.css`; [DESIGN.md](../DESIGN.md) records the palette, layout and interaction conventions. Rebuild the app image after interface changes, just as for Python changes.
+
 ## CI
 
-`.github/workflows/ci.yml` runs on pushes and pull requests with read-only repository permissions. It builds the same development target, runs the same check and audit scripts, starts the development app/worker and runs the HTTP smoke check. It uses disposable credentials/volumes and cleans them even after a failure. Checkout is pinned and does not persist Git credentials.
+`.github/workflows/ci.yml` runs on pushes and pull requests with read-only repository permissions. It checks generated frontend CSS before building the same development target, runs the same check and audit scripts, starts the development app/worker and runs the HTTP smoke check. It uses disposable credentials/volumes and cleans them even after a failure. Checkout is pinned and does not persist Git credentials.
 
 The commands are verified locally; the hosted workflow will execute when these changes are pushed. A local pass is not presented as a completed GitHub run.
 
@@ -98,3 +111,7 @@ docker compose -f compose.dev.yml down
 ```
 
 Deleting its named volumes also removes that profile's database and document data. Only do so when intentionally discarding a disposable environment. Production TLS/static serving, least-privilege credentials, backups, retention/admission limits, broad accessibility and release/demo policy remain separate work.
+
+## Temporary private tunnel access
+
+A separate [private preview overlay](PRIVATE-PREVIEW.md) supports an exact hostname behind Cloudflare Tunnel and an email-restricted Access application, with debug disabled and secure HTTPS cookies/CSRF. Confirm the hostname and configure Access before publishing a route; this does not turn the local profile into a public demo.

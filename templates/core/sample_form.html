@@ -1,9 +1,11 @@
 {% extends "base.html" %}
+{% load workspace_tags %}
 
+{% block title %}Sample form — MINDS{% endblock %}
 {% block content %}
 
 <div class="mb-4 text-sm text-gray-600 dark:text-gray-400">
-  <a href="{% url 'samples' %}" class="hover:text-cyan-600 dark:hover:text-cyan-400">Samples</a>
+  <a href="{% workspace_url 'samples' %}" class="hover:text-cyan-600 dark:hover:text-cyan-400">Samples</a>
   <span class="mx-2">/</span>
   <span class="text-gray-900 dark:text-gray-100">New Sample</span>
 </div>
@@ -40,7 +42,7 @@
 
       <!-- Prospect -->
       <div class="mb-5">
-        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Prospect</label>
+        <label for="{{ form.prospect.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Prospect</label>
         {{ form.prospect }}
         {% for e in form.prospect.errors %}<p class="text-red-600 dark:text-red-400 text-sm mt-1">{{ e }}</p>{% endfor %}
       </div>
@@ -48,43 +50,43 @@
       <!-- Sample Type + Number (2-col) -->
       <div class="mb-5 grid grid-cols-2 gap-4">
         <div>
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Sample Type</label>
+          <label for="{{ form.sample_type.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Sample Type</label>
           {{ form.sample_type }}
           {% for e in form.sample_type.errors %}<p class="text-red-600 dark:text-red-400 text-sm mt-1">{{ e }}</p>{% endfor %}
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Sample Number</label>
+          <label for="{{ form.sample_number.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Sample Number</label>
           {{ form.sample_number }}
         </div>
       </div>
 
       <!-- Depth -->
       <div class="mb-5">
-        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Depth (m)</label>
+        <label for="{{ form.depth.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Depth (m)</label>
         {{ form.depth }}
       </div>
 
       <!-- Collected By + Date (2-col) -->
       <div class="mb-5 grid grid-cols-2 gap-4">
         <div>
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Collected By</label>
+          <label for="{{ form.collected_by.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Collected By</label>
           {{ form.collected_by }}
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Collection Date</label>
+          <label for="{{ form.collected_at.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Collection Date</label>
           {{ form.collected_at }}
         </div>
       </div>
 
       <!-- Laboratory -->
       <div class="mb-5">
-        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Laboratory</label>
+        <label for="{{ form.laboratory.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Laboratory</label>
         {{ form.laboratory }}
       </div>
 
       <!-- Description -->
       <div class="mb-6">
-        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Description</label>
+        <label for="{{ form.description.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Description</label>
         {{ form.description }}
       </div>
 
@@ -94,9 +96,9 @@
           Save Sample
         </button>
         {% if initial_prospect %}
-          <a href="{% url 'prospect_detail' initial_prospect.pk %}" class="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300">Cancel</a>
+          <a href="{% workspace_url 'prospect_detail' initial_prospect.pk %}" class="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300">Cancel</a>
         {% else %}
-          <a href="{% url 'samples' %}" class="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300">Cancel</a>
+          <a href="{% workspace_url 'samples' %}" class="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300">Cancel</a>
         {% endif %}
       </div>
     </form>

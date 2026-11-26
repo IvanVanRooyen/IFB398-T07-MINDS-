@@ -1,16 +1,21 @@
 {% extends "base.html" %}
+{% load static %}
+{% load workspace_tags %}
 {% block main_extra_class %} flex flex-col min-w-0{% endblock %}
 {% block head_extra %}
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.css">
-<script src="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.js"></script>
+<link rel="stylesheet" href="{% static 'vendor/font-awesome.min.css' %}">
+<link rel="stylesheet" href="{% static 'vendor/easymde.min.css' %}">
+<script src="{% static 'vendor/easymde.min.js' %}"></script>
 {% endblock %}
+{% block title %}Report editor — MINDS{% endblock %}
 {% block content %}
+<h1 class="mb-5">{{ saved_report.title|default:"Report workspace" }}</h1>
     <div class="max-w-5xl mx-auto w-full flex-1 flex flex-col">
-      <noscript><p class="mb-4">JavaScript is required for Save and downloads. Submitting for review includes the title and text shown below.</p></noscript>
+      <noscript><p class="mb-4">Use “Save narrative and appendix” below to save without JavaScript. Submitting for review includes the title and text shown below. PDF and DOCX toolbar downloads require JavaScript.</p></noscript>
 
       {% if latest_report and latest_report.pk != saved_report.pk %}
       <p class="mb-4 text-sm">You are viewing an earlier version.
-        <a href="{% url 'saved_report_editor' latest_report.pk %}" class="underline">Open the latest version</a>.
+        <a href="{% workspace_url 'saved_report_editor' latest_report.pk %}" class="underline">Open the latest version</a>.
       </p>
       {% endif %}
       <!-- Status bar (only for saved reports) -->
@@ -54,14 +59,14 @@
                 Submit for Review
               </summary>
               <div class="absolute right-0 mt-1 z-10 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg p-4 w-72">
-                <form id="form-review" method="post" action="{% url 'submit_report_for_review' saved_report.pk %}">
+                <form id="form-review" method="post" action="{% workspace_url 'submit_report_for_review' saved_report.pk %}">
                   {% csrf_token %}
                   <label for="review-framework" class="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Review framework</label>
                   <select name="workflow_type"
                           id="review-framework"
                           class="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-cyan-400 bg-white dark:bg-gray-700 dark:text-gray-100 dark:placeholder-gray-400">
-                    <option value="JORC">JORC Compliance</option>
-                    <option value="VALMIN">VALMIN Compliance</option>
+                    <option value="JORC">JORC technical review</option>
+                    <option value="VALMIN">VALMIN technical review</option>
                     <option value="GENERAL">General Approval</option>
                   </select>
                   <label class="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Submission Notes</label>
@@ -84,7 +89,7 @@
                 Approve (JORC)
               </summary>
               <div class="absolute right-0 mt-1 z-10 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg p-4 w-64">
-                <form method="post" action="{% url 'approve_report' saved_report.pk %}">
+                <form method="post" action="{% workspace_url 'approve_report' saved_report.pk %}">
                   {% csrf_token %}
                   <label class="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Approval Notes</label>
                   <textarea name="approval_notes" rows="3"
@@ -99,7 +104,7 @@
                 Return to Draft
               </summary>
               <div class="absolute right-0 mt-1 z-10 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg p-4 w-64">
-                <form method="post" action="{% url 'reject_report' saved_report.pk %}">
+                <form method="post" action="{% workspace_url 'reject_report' saved_report.pk %}">
                   {% csrf_token %}
                   <label class="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Rejection Notes</label>
                   <textarea name="approval_notes" rows="3"
@@ -118,7 +123,7 @@
                 Approve (VALMIN)
               </summary>
               <div class="absolute right-0 mt-1 z-10 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg p-4 w-64">
-                <form method="post" action="{% url 'approve_report' saved_report.pk %}">
+                <form method="post" action="{% workspace_url 'approve_report' saved_report.pk %}">
                   {% csrf_token %}
                   <label class="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Approval Notes</label>
                   <textarea name="approval_notes" rows="3"
@@ -133,7 +138,7 @@
                 Return to Draft
               </summary>
               <div class="absolute right-0 mt-1 z-10 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg p-4 w-64">
-                <form method="post" action="{% url 'reject_report' saved_report.pk %}">
+                <form method="post" action="{% workspace_url 'reject_report' saved_report.pk %}">
                   {% csrf_token %}
                   <label class="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Rejection Notes</label>
                   <textarea name="approval_notes" rows="3"
@@ -147,7 +152,7 @@
 
             <!-- Publish (APPROVED only) -->
             {% if saved_report.status == 'APPROVED' and request.user.profile.can_approve_jorc %}
-            <form method="post" action="{% url 'publish_report' saved_report.pk %}">
+            <form method="post" action="{% workspace_url 'publish_report' saved_report.pk %}">
               {% csrf_token %}
               <button class="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700">
                 Publish
@@ -222,7 +227,7 @@
           <!-- Back to reports -->
           <a
             id="btn-back"
-            href="{% url 'report_list' %}"
+            href="{% workspace_url 'report_list' %}"
             class="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-gray-500 dark:text-gray-400
                    bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition"
           >
@@ -331,7 +336,7 @@
               <li class="flex items-start gap-2 text-sm">
                 <span class="text-gray-400 dark:text-gray-500 shrink-0 mt-0.5">{{ forloop.counter }}.</span>
                 <div>
-                  <a href="{% url 'document_detail' doc.pk %}"
+                  <a href="{% workspace_url 'document_detail' doc.pk %}"
                      class="text-cyan-600 dark:text-cyan-400 hover:underline font-medium">{{ doc.title }}</a>
                   <span class="text-gray-400 dark:text-gray-500 text-xs ml-2">
                     {{ doc.doc_type }}{% if doc.timestamp %} &mdash; {{ doc.timestamp|date:"Y-m-d" }}{% endif %}
@@ -389,7 +394,7 @@
   // Mutable reference — changes to update URL after first save of a new report
   let SAVE_URL_CURRENT = SAVE_URL;
   let SUBMIT_URL_CURRENT = document.getElementById("form-review")?.action;
-  let ASSIGN_URL_CURRENT = "{% if saved_report %}{% url 'assign_report_prospect' saved_report.pk %}{% endif %}";
+  let ASSIGN_URL_CURRENT = "{% if saved_report %}{% workspace_url 'assign_report_prospect' saved_report.pk %}{% endif %}";
   let saveInFlight = null;
 
   // ── CDN fallback: use raw textarea if EasyMDE fails to load ─────────────
@@ -405,6 +410,7 @@
   try {
     easyMDE = new EasyMDE({
       element: document.getElementById("md-editor"),
+      autoDownloadFontAwesome: false,
       spellChecker: false,
       autosave: { enabled: false },
       toolbar: IS_LOCKED ? false : [

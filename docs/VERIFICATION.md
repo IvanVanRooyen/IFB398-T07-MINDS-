@@ -1,6 +1,6 @@
 # Verification
 
-Last recorded application verification: **19 November 2026**. The supported Docker profile passes **600 tests** with real PostgreSQL/PostGIS, Redis and repository-owned test settings. This includes eight synthetic seed/reset regressions added to the earlier 592-test application baseline.
+Last recorded application verification: **20 November 2026**. The supported Docker profile passes **622 tests** with real PostgreSQL/PostGIS, Redis and repository-owned test settings. This includes seed/reset and private-preview proxy/CSRF regressions, plus HTTP-level workspace scope, native form, map context and role-navigation coverage. Four obsolete mock-only view tests were replaced by nineteen workspace regressions.
 
 ## Reproducibility and CI
 
@@ -21,11 +21,16 @@ A clean source-copy/fresh-volume verification covers the supported profile. The 
 | Jobs | Concurrent enqueue/claims, durable replay receipts, retry, lease interruption, stale tokens, cancellation/completion races and publication rollback |
 | Geological assembly | Scope, bounds, BDL/missing values, empty/coincident locations, version/refresh/removal, review snapshots and parsed PDF/DOCX tables/figures |
 | Synthetic seed | Repeat-safe IDs/files/passwords, real source content and snapshot, bounded reset, retained outside records/profiles, rollback/file cleanup, collisions and environment/password guards |
+| Workspace | Validated project scope, organisation isolation, scoped cache/map data, native author forms, coordinates, current document counts, latest report series and role-aware navigation |
 | Evaluation | Authored passage selection and citation mechanics regressions |
 
 ## Interface evidence
 
-Earlier targeted headless Chromium checks exercised report editing, native review submission, queue navigation/retry/cancellation, manual drafting with an unreachable provider, native appendix saving and desktop/390px views. Rendered PDF pages were inspected; DOCX was parsed as ZIP/XML/media rather than opened in desktop Word/LibreOffice. No horizontal page overflow or application JavaScript errors occurred in those recorded flows. These checks are not a complete accessibility or browser-compatibility audit. The next milestone is the end-to-end UX pass.
+The redesigned workspace was exercised in Chromium at 1440, 768 and 390 pixels across twenty ordinary routes, plus data-manager import and reviewer queue routes. The resulting 66 route/viewport combinations return successful pages with loaded local fonts and no document overflow after targeted fixes. Tables retain their own horizontal scrolling. Additional browser checks confirm unsaved composer title, instructions and option changes survive cancelled navigation; the report library searches current report content within project scope, and sample/survey forms preselect the working project. The subsequent Meridian refinement adds native expandable navigation, record filtering and map labels. Browser-intercepted tile requests carry an origin-only Referer; repeated render checks use cached tile fixtures and make no provider requests. A settings regression covers the response policy. These are recorded browser checks, not a complete accessibility or cross-browser certification.
+
+On isolated synthetic data, native submissions with JavaScript disabled completed project/prospect creation, manual report composition through a separate worker, narrative/appendix saving, review submission, reviewer approval and PDF/DOCX download. Additional browser journeys validated and imported the example workbook, found the imported collar in the register, uploaded a source document and recovered the original request after an unavailable-provider drafting failure. Keyboard Enter/Escape navigation and viewer-only action visibility were checked separately.
+
+The model endpoint was deliberately unavailable. These flows establish manual operation and error recovery, not real-model quality. Write checks used a separate database and document volume; no seed/reset or test submissions were performed against the private preview. PDF/DOCX content also has automated file-format coverage; desktop Word/LibreOffice rendering remains unverified.
 
 ## Evaluation boundaries
 

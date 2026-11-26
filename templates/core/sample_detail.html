@@ -1,9 +1,11 @@
 {% extends "base.html" %}
+{% load workspace_tags %}
 
+{% block title %}Sample detail — MINDS{% endblock %}
 {% block content %}
 
 <div class="mb-4 text-sm text-gray-600 dark:text-gray-400">
-  <a href="{% url 'samples' %}" class="hover:text-cyan-600">Samples</a>
+  <a href="{% workspace_url 'samples' %}" class="hover:text-cyan-600">Samples</a>
   <span class="mx-2">/</span>
   <span class="text-gray-900 dark:text-gray-100">{{ sample.name }}</span>
 </div>
@@ -21,14 +23,14 @@
     <div>
       <p class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">Project</p>
       <p class="font-medium">
-        <a href="{% url 'project_detail' sample.process.pk %}" class="text-cyan-600 dark:text-cyan-400 hover:underline">{{ sample.process.name }}</a>
+        <a href="{% workspace_url 'project_detail' sample.process.pk %}" class="text-cyan-600 dark:text-cyan-400 hover:underline">{{ sample.process.name }}</a>
       </p>
     </div>
     {% if sample.prospect %}
     <div>
       <p class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">Prospect</p>
       <p class="font-medium">
-        <a href="{% url 'prospect_detail' sample.prospect.pk %}" class="text-cyan-600 dark:text-cyan-400 hover:underline">{{ sample.prospect.name }}</a>
+        <a href="{% workspace_url 'prospect_detail' sample.prospect.pk %}" class="text-cyan-600 dark:text-cyan-400 hover:underline">{{ sample.prospect.name }}</a>
       </p>
     </div>
     {% endif %}
@@ -72,9 +74,9 @@
   {% endif %}
 
   <div class="p-6 bg-gray-50 dark:bg-gray-800 flex gap-3">
-    <a href="{% url 'samples' %}" class="text-cyan-600 dark:text-cyan-400 hover:underline text-sm">← Back to Samples</a>
+    <a href="{% workspace_url 'samples' %}" class="text-cyan-600 dark:text-cyan-400 hover:underline text-sm">← Back to Samples</a>
     {% if sample.prospect %}
-    <a href="{% url 'prospect_detail' sample.prospect.pk %}" class="text-cyan-600 dark:text-cyan-400 hover:underline text-sm">View Prospect</a>
+    <a href="{% workspace_url 'prospect_detail' sample.prospect.pk %}" class="text-cyan-600 dark:text-cyan-400 hover:underline text-sm">View Prospect</a>
     {% endif %}
   </div>
 </div>

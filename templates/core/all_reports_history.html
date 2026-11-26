@@ -1,5 +1,7 @@
 {% extends "base.html" %}
+{% load workspace_tags %}
 {% load static %}
+{% block title %}All reports history — MINDS{% endblock %}
 {% block content %}
 
     <!-- Header -->
@@ -8,11 +10,11 @@
         <h1 class="text-3xl font-bold">Report History</h1>
         <p class="text-gray-600 dark:text-gray-400 mt-1">All generated reports grouped by project</p>
       </div>
-      <a href="{% url 'ai_insights' %}" class="text-sm text-cyan-600 dark:text-cyan-400 hover:underline">← Back to Reporting</a>
+      <a href="{% workspace_url 'ai_insights' %}" class="text-sm text-cyan-600 dark:text-cyan-400 hover:underline">← Back to Reporting</a>
     </div>
 
     <!-- Search bar -->
-    <form method="get" action="{% url 'all_reports_history' %}" class="bg-white dark:bg-gray-900 rounded-xl shadow p-4 mb-6">
+    <form method="get" action="{% workspace_url 'all_reports_history' %}" class="bg-white dark:bg-gray-900 rounded-xl shadow p-4 mb-6">{% if workspace.project %}<input type="hidden" name="project" value="{{ workspace.project.pk }}">{% endif %}
       <div class="flex gap-3 items-center">
         <div class="flex-1">
           <input
@@ -28,9 +30,9 @@
           Search
         </button>
         {% if q %}
-          <a href="{% url 'all_reports_history' %}"
+          <a href="{% workspace_url 'all_reports_history' %}"
              class="px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 text-sm whitespace-nowrap">
-            ✕ Clear
+             Clear
           </a>
         {% endif %}
       </div>
@@ -52,7 +54,7 @@
             <h2 class="text-lg font-bold text-gray-800 dark:text-gray-200">{{ project_name }}</h2>
           </div>
           {% if data.process_id %}
-          <a href="{% url 'report_history' data.process_id %}"
+          <a href="{% workspace_url 'report_history' data.process_id %}"
              class="text-xs text-cyan-600 dark:text-cyan-400 hover:underline">
             View full history →
           </a>
@@ -99,9 +101,9 @@
                   </div>
                 </div>
                 <div class="flex gap-2">
-                  <a href="{% url 'report_version_detail' v.id %}"
+                  <a href="{% workspace_url 'report_version_detail' v.id %}"
                      class="text-sm text-cyan-600 dark:text-cyan-400 hover:underline">View</a>
-                  <a href="{% url 'saved_report_editor' v.id %}"
+                  <a href="{% workspace_url 'saved_report_editor' v.id %}"
                      class="text-sm text-gray-500 dark:text-gray-400 hover:underline">Edit</a>
                 </div>
               </li>
@@ -119,12 +121,12 @@
       <div class="bg-white dark:bg-gray-900 rounded-xl shadow p-12 text-center text-gray-500 dark:text-gray-400">
         {% if q %}
           <p class="text-lg mb-2">No reports matched "<strong>{{ q }}</strong>"</p>
-          <a href="{% url 'all_reports_history' %}" class="text-cyan-600 dark:text-cyan-400 hover:underline text-sm">
+          <a href="{% workspace_url 'all_reports_history' %}" class="text-cyan-600 dark:text-cyan-400 hover:underline text-sm">
             Clear search and show all reports →
           </a>
         {% else %}
           <p class="text-lg mb-2">No reports generated yet</p>
-          <a href="{% url 'ai_insights' %}" class="text-cyan-600 dark:text-cyan-400 hover:underline text-sm">
+          <a href="{% workspace_url 'ai_insights' %}" class="text-cyan-600 dark:text-cyan-400 hover:underline text-sm">
             Go generate your first report →
           </a>
         {% endif %}

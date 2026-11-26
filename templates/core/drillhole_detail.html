@@ -1,11 +1,13 @@
 {% extends "base.html" %}
+{% load workspace_tags %}
+{% block title %}Drillhole detail — MINDS{% endblock %}
 {% block content %}
 {% load static %}
 <div class="space-y-8">
 
     <!-- Breadcrumb -->
     <div class="text-sm text-gray-500 dark:text-gray-400">
-      <a href="{% url 'drillholes' %}" class="hover:underline text-cyan-600 dark:text-cyan-400">Drillholes</a>
+      <a href="{% workspace_url 'drillholes' %}" class="hover:underline text-cyan-600 dark:text-cyan-400">Drillholes</a>
       <span class="mx-2">/</span>
       <span class="text-gray-800 dark:text-gray-200 font-medium">{{ drillhole.name }}</span>
     </div>
@@ -66,7 +68,7 @@
     <div class="bg-white dark:bg-gray-900 rounded-xl shadow p-6">
       <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4">Downhole Survey ({{ surveys.count }} readings)</h2>
       <div class="overflow-x-auto">
-        <table class="min-w-full text-sm divide-y divide-gray-200 dark:divide-gray-700">
+        <div class="table-scroll" role="region" aria-label="Records table" tabindex="0"><table class="min-w-full text-sm divide-y divide-gray-200 dark:divide-gray-700">
           <thead class="bg-gray-50 dark:bg-gray-800">
             <tr>
               <th class="px-4 py-2 text-left font-medium text-gray-500 dark:text-gray-400 uppercase text-xs">Depth (m)</th>
@@ -87,7 +89,7 @@
             </tr>
             {% endfor %}
           </tbody>
-        </table>
+        </table></div>
       </div>
     </div>
     {% endif %}
@@ -97,7 +99,7 @@
     <div class="bg-white dark:bg-gray-900 rounded-xl shadow p-6">
       <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4">Lithology Log ({{ lithology.count }} intervals)</h2>
       <div class="overflow-x-auto">
-        <table class="min-w-full text-sm divide-y divide-gray-200 dark:divide-gray-700">
+        <div class="table-scroll" role="region" aria-label="Records table" tabindex="0"><table class="min-w-full text-sm divide-y divide-gray-200 dark:divide-gray-700">
           <thead class="bg-gray-50 dark:bg-gray-800">
             <tr>
               <th class="px-4 py-2 text-left font-medium text-gray-500 dark:text-gray-400 uppercase text-xs">From (m)</th>
@@ -120,7 +122,7 @@
             </tr>
             {% endfor %}
           </tbody>
-        </table>
+        </table></div>
       </div>
     </div>
     {% endif %}
@@ -130,7 +132,7 @@
     <div class="bg-white dark:bg-gray-900 rounded-xl shadow p-6">
       <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4">Assay Results ({{ assays.count }} intervals)</h2>
       <div class="overflow-x-auto">
-        <table class="min-w-full text-sm divide-y divide-gray-200 dark:divide-gray-700">
+        <div class="table-scroll" role="region" aria-label="Records table" tabindex="0"><table class="min-w-full text-sm divide-y divide-gray-200 dark:divide-gray-700">
           <thead class="bg-gray-50 dark:bg-gray-800">
             <tr>
               <th class="px-4 py-2 text-left font-medium text-gray-500 dark:text-gray-400 uppercase text-xs">From (m)</th>
@@ -159,7 +161,7 @@
             </tr>
             {% endfor %}
           </tbody>
-        </table>
+        </table></div>
       </div>
       <p class="mt-2 text-xs text-gray-400 dark:text-gray-500">Rows highlighted yellow have Au &gt; 0.1 ppm. Negative values denote below-detection-limit.</p>
     </div>

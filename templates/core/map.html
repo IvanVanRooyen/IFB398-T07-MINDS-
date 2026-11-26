@@ -1,131 +1,21 @@
-{% extends "base.html" %}
+{% extends 'base.html' %}{% load static workspace_tags %}
+{% block title %}Investigation — MINDS{% endblock %}
+{% block head_extra %}<link href="{% static 'vendor/maplibre-gl.css' %}" rel="stylesheet"><script src="{% static 'vendor/maplibre-gl.js' %}"></script>{% endblock %}
 {% block content %}
-{% load static %}
-
-{# Hidden CSRF token for spatial search fetch() POSTs #}
 <form id="csrf-holder" class="hidden">{% csrf_token %}</form>
+<div class="page-heading"><div><h1>{% if workspace.project %}{{ workspace.project.name }}{% else %}Investigation{% endif %}</h1><p>Investigation workspace · Geological records, spatial context and source evidence.</p></div><div class="actions"><a class="button" href="{% workspace_url 'prospects' %}">Browse prospects</a><a class="button" href="{% workspace_url 'drillholes' %}">Full drillhole register</a></div></div>
+<nav class="work-areas workspace-switch" aria-label="Project work areas"><a href="{% workspace_url 'map_view' %}" aria-current="page"><strong>Investigation</strong><small>Prospects &amp; drillholes ↗</small></a><a href="{% workspace_url 'documents' %}"><strong>Data library</strong><small>Records &amp; imports ↗</small></a><a href="{% workspace_url 'report_list' %}"><strong>Reports &amp; review</strong><small>Drafts &amp; evidence ↗</small></a></nav>
+<div class="investigation-workspace"><div class="investigation-grid"><aside class="map-records" tabindex="0" aria-label="Drillhole record index"><h2>Project records</h2><div id="map-record-search" hidden><label class="sr-only" for="map-record-filter">Filter visible drillholes</label><input id="map-record-filter" type="search" placeholder="Find a record…"></div><p class="muted text-xs">{{ map_holes_total }} drillhole{{ map_holes_total|pluralize }}</p>{% for hole in map_holes %}<a data-map-record="{{ hole.pk }}" href="{% query_url record=hole.pk %}" {% if hole.pk == selected_hole.pk %}aria-current="true"{% endif %} {% if not hole.collar_location %}class="map-missing"{% endif %}>{{ hole.name }}<small>{{ hole.depth|default_if_none:'Not recorded' }}{% if hole.depth != None %} m{% endif %}{% if not hole.collar_location %} · Unmapped{% endif %}</small></a>{% empty %}<p class="muted text-sm mt-4">No drillholes in this scope. Add records through the data library to begin.</p>{% endfor %}<p id="map-filter-empty" class="muted text-sm mt-4" hidden>No visible records match. Search the full register for more records.</p>{% if map_holes_total > 100 %}<p class="text-xs mt-4">Showing the first 100 records. <a href="{% workspace_url 'drillholes' %}">Search all drillholes</a></p>{% endif %}</aside>
+<section class="map-working-area"><div class="map-toolbar"><strong>Drillhole locations</strong><span class="muted text-xs">WGS84</span></div><details class="panel"><summary class="panel-heading">Spatial search and map layers</summary><div class="panel-body"><div class="actions mb-4"><button id="btn-draw" onclick="startDrawing()" class="button">Draw search area</button><button id="btn-radius-search" onclick="startRadiusMode()" class="button">Search by radius</button><button id="btn-finish-draw" onclick="finishDrawing()" class="button hidden">Finish polygon</button><button id="btn-cancel-draw" onclick="cancelDrawing()" class="button hidden">Cancel</button><button id="btn-cancel-radius" onclick="cancelRadiusMode()" class="button hidden">Cancel radius</button><button id="btn-clear-search" onclick="clearSearch()" class="button hidden">Clear selection</button></div><p id="draw-hint" class="hidden mb-4">Click at least three map points, then finish the polygon. Escape cancels drawing.</p><div id="radius-panel" class="hidden mb-4"><label for="radius-km">Radius in kilometres</label><input id="radius-km" type="number" value="10" min="0.1" max="500" step="0.1"><p>Click the map to set the centre.</p></div><fieldset class="flex flex-wrap gap-5"><legend class="mb-3">Map layers</legend><label><input type="checkbox" id="toggle-projects" checked> Projects</label><label><input type="checkbox" id="toggle-tenements" checked> Tenements</label><label><input type="checkbox" id="toggle-prospects" checked> Prospects</label><label><input type="checkbox" id="toggle-drillholes" checked> Drillholes</label></fieldset></div></details><div id="map" role="region" aria-label="Project map"></div><p class="map-status" id="map-state" role="status">Loading map. Geological records remain available.</p><noscript><p class="map-status">JavaScript is needed to display the map. Use the record list and register to inspect the same data.</p></noscript><p class="map-status">{{ map_unmapped }} drillhole{{ map_unmapped|pluralize }} without collar coordinates. Unmapped records stay available in the list.</p><div class="map-legend"><span><i aria-hidden="true"></i> Mapped drillhole</span><a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Report a map issue ↗</a></div></section>
+<aside class="map-inspector">{% if selected_hole %}<span class="muted text-xs">Selected drillhole</span><h2>{{ selected_hole.name }}</h2><p class="muted">{{ selected_hole.process.name }}</p><dl><dt>Total depth</dt><dd>{{ selected_hole.depth|default_if_none:'Not recorded' }}{% if selected_hole.depth != None %} m{% endif %}</dd><dt>Collar position</dt><dd>{% if selected_hole.collar_location %}Mapped{% else %}Not recorded{% endif %}</dd>{% if selected_hole.collar_location %}<dt>Longitude</dt><dd>{{ selected_hole.collar_location.x|floatformat:5 }}°</dd><dt>Latitude</dt><dd>{{ selected_hole.collar_location.y|floatformat:5 }}°</dd>{% endif %}</dl>{% if selected_assay %}<div class="border-t border-gray-500 pt-4"><h3>Copper assay</h3><p class="assay-value">{{ selected_assay.cu_ppm|default_if_none:'—' }} <span class="text-sm">ppm Cu</span></p><p class="muted">{{ selected_assay.from_depth }}–{{ selected_assay.to_depth }} m interval · Recorded assay</p></div>{% endif %}{% if selected_lithology %}<p class="mt-5">{{ selected_lithology.lithology }}<br><span class="muted">{{ selected_lithology.from_depth }}–{{ selected_lithology.to_depth }} m</span></p>{% endif %}<a class="button" href="{% workspace_url 'drillhole_detail' selected_hole.pk %}">Open full drillhole record →</a>{% if selected_hole.prospect %}<a class="button" href="{% workspace_url 'prospect_detail' selected_hole.prospect.pk %}">View linked prospect →</a>{% endif %}{% else %}<h2>No record selected</h2><p class="muted">Select a project with drillholes or open the data library to begin.</p>{% endif %}</aside></div>
+<div class="overview-columns investigation-evidence"><section class="panel"><div class="panel-heading"><h2>Project source evidence</h2><a href="{% if map_evidence_project %}{% url 'documents' %}?project={{ map_evidence_project.pk }}{% else %}{% workspace_url 'documents' %}{% endif %}">Open library</a></div>{% for document in map_documents %}<a class="record-row" href="{% workspace_url 'document_detail' document.pk %}"><div><strong>{{ document.title }}</strong><small>{{ document.doc_type|default:'Document' }} · Version {{ document.version_number }}</small></div><span>Open →</span></a>{% empty %}<div class="empty-state">No source documents in this project scope.</div>{% endfor %}</section><section class="panel"><div class="panel-heading"><h2>Reports &amp; review</h2><a href="{% if map_evidence_project %}{% url 'report_list' %}?project={{ map_evidence_project.pk }}{% else %}{% workspace_url 'report_list' %}{% endif %}">View all</a></div>{% for report in map_reports %}<a class="record-row" href="{% workspace_url 'saved_report_editor' report.pk %}"><div><strong>{{ report.title }}</strong><small>Version {{ report.version_number }}</small></div><span class="badge">{{ report.get_status_display }}</span></a>{% empty %}<div class="empty-state">No reports in this project scope.</div>{% endfor %}</section></div>
 
-    <div class="mb-4 flex items-start justify-between flex-wrap gap-2">
-      <div>
-        <h1 class="text-3xl font-bold">🗺️ Map View</h1>
-        <p class="text-gray-600 dark:text-gray-400 mt-2">Geospatial visualisation of projects, tenements, prospects, and drillholes</p>
-      </div>
-      <!-- Draw mode controls -->
-      <div class="flex items-center flex-wrap gap-2 mt-1">
-        <button id="btn-draw"
-                onclick="startDrawing()"
-                class="px-4 py-2 text-sm font-semibold text-white bg-cyan-600 rounded-lg hover:bg-cyan-700 transition">
-          Draw Search Area
-        </button>
-        <button id="btn-radius-search"
-                onclick="startRadiusMode()"
-                class="px-4 py-2 text-sm font-semibold text-white bg-purple-600 rounded-lg hover:bg-purple-700 transition">
-          Search by Radius
-        </button>
-        <button id="btn-finish-draw"
-                onclick="finishDrawing()"
-                class="hidden px-4 py-2 text-sm font-semibold text-white bg-green-600 rounded-lg hover:bg-green-700 transition">
-          Finish Polygon
-        </button>
-        <button id="btn-cancel-draw"
-                onclick="cancelDrawing()"
-                class="hidden px-4 py-2 text-sm font-semibold text-white bg-yellow-500 rounded-lg hover:bg-yellow-600 transition">
-          Cancel
-        </button>
-        <button id="btn-cancel-radius"
-                onclick="cancelRadiusMode()"
-                class="hidden px-4 py-2 text-sm font-semibold text-white bg-yellow-500 rounded-lg hover:bg-yellow-600 transition">
-          Cancel Radius
-        </button>
-        <button id="btn-clear-search"
-                onclick="clearSearch()"
-                class="hidden px-4 py-2 text-sm font-semibold text-white bg-red-500 rounded-lg hover:bg-red-600 transition">
-          Clear Selection
-        </button>
-      </div>
-    </div>
-
-    <!-- Drawing hint banner (shown only while drawing) -->
-    <div id="draw-hint"
-         class="hidden mb-3 px-4 py-2 bg-cyan-50 dark:bg-cyan-900/20 border border-cyan-200 text-cyan-800 text-sm rounded-lg">
-      Click on the map to add polygon points. Click <strong>Finish Polygon</strong> when done (min. 3 points).
-      Press <kbd class="bg-white dark:bg-gray-700 border border-cyan-300 px-1 rounded text-xs">Esc</kbd> to cancel.
-    </div>
-
-    <!-- Radius search panel (shown only in radius mode) -->
-    <div id="radius-panel"
-         class="hidden mb-3 px-4 py-3 bg-purple-50 border border-purple-200 text-purple-800 text-sm rounded-lg flex items-center gap-3 flex-wrap">
-      <span class="font-medium">Radius:</span>
-      <input type="number" id="radius-km" value="10" min="0.1" max="500" step="0.1"
-             class="w-24 px-2 py-1 border border-purple-300 rounded text-sm text-gray-800 bg-white dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 dark:placeholder-gray-400">
-      <span>km</span>
-      <span class="text-purple-700">— click anywhere on the map to set the centre and run the search.</span>
-    </div>
-
-    <!-- Map Container -->
-    <div class="bg-white dark:bg-gray-900 rounded-xl shadow-lg overflow-hidden">
-      <div id="map" class="w-full" style="height: 600px;"></div>
-    </div>
-
-    <!-- Spatial Search Results Panel (hidden until a search is run) -->
-    <div id="spatial-results-panel" class="hidden mt-4 bg-white dark:bg-gray-900 rounded-xl shadow-lg p-4">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="font-semibold text-gray-800 dark:text-gray-200">Search Results</h3>
-        <button onclick="clearSearch()" class="text-xs text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300">Dismiss</button>
-      </div>
-      <div id="spatial-results-content">
-        <!-- Populated by spatial_search view HTML partial -->
-      </div>
-    </div>
-
-    <!-- Map Controls -->
-    <div class="mt-6 grid md:grid-cols-3 gap-4">
-      <div class="bg-white dark:bg-gray-900 rounded-lg shadow p-4">
-        <h3 class="font-semibold mb-3">📍 Layers</h3>
-        <div class="space-y-2 text-sm text-gray-700 dark:text-gray-300">
-          <label class="flex items-center gap-2 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 p-1 rounded">
-            <input type="checkbox" id="toggle-projects" checked class="rounded" />
-            <span>Projects/Operations</span>
-          </label>
-          <label class="flex items-center gap-2 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 p-1 rounded">
-            <input type="checkbox" id="toggle-tenements" checked class="rounded" />
-            <span>Tenements</span>
-          </label>
-          <label class="flex items-center gap-2 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 p-1 rounded">
-            <input type="checkbox" id="toggle-prospects" checked class="rounded" />
-            <span>Prospects</span>
-          </label>
-          <label class="flex items-center gap-2 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 p-1 rounded">
-            <input type="checkbox" id="toggle-drillholes" checked class="rounded" />
-            <span>Drillholes</span>
-          </label>
-        </div>
-      </div>
-
-      <div class="bg-white dark:bg-gray-900 rounded-lg shadow p-4">
-        <h3 class="font-semibold mb-3">🔍 Spatial Search</h3>
-        <div class="text-sm text-gray-600 dark:text-gray-400 space-y-2">
-          <p><strong>Polygon:</strong> Click <em>Draw Search Area</em>, click points on the map, then <em>Finish Polygon</em>.</p>
-          <p><strong>Radius:</strong> Click <em>Search by Radius</em>, set a radius in km, then click the map centre.</p>
-        </div>
-      </div>
-
-      <div class="bg-white dark:bg-gray-900 rounded-lg shadow p-4">
-        <h3 class="font-semibold mb-3">🎨 Legend</h3>
-        <div class="text-sm text-gray-700 dark:text-gray-300 space-y-2">
-          <div class="flex items-center gap-2"><div class="w-4 h-4 bg-cyan-600 rounded"></div><span>Projects</span></div>
-          <div class="flex items-center gap-2"><div class="w-4 h-4 bg-purple-600 rounded"></div><span>Tenements</span></div>
-          <div class="flex items-center gap-2"><div class="w-4 h-4 bg-red-600 rounded-full"></div><span>Prospects</span></div>
-          <div class="flex items-center gap-2"><div class="w-4 h-4 bg-blue-600 rounded-full"></div><span>Drillholes</span></div>
-        </div>
-      </div>
-    </div>
-<!-- MapLibre GL JS only — no third-party draw plugin -->
-<link href='https://unpkg.com/maplibre-gl@5.5.0/dist/maplibre-gl.css' rel='stylesheet' />
-<script src='https://unpkg.com/maplibre-gl@5.5.0/dist/maplibre-gl.js'></script>
-
+</div><section id="spatial-results-panel" class="hidden panel mt-section"><div class="panel-heading"><h2>Spatial search results</h2><button onclick="clearSearch()">Dismiss</button></div><div id="spatial-results-content" class="panel-body"></div></section>
+{{ map_records|json_script:'map-records' }}{{ map_centre|json_script:'map-centre' }}
 <script>
-const SPATIAL_SEARCH_URL = "{% url 'spatial_search' %}";
+if (window.maplibregl) {
+
+const SPATIAL_SEARCH_URL = "{% workspace_url 'spatial_search' %}";
 const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
 
 // ---------- Draw state ----------
@@ -134,37 +24,24 @@ let isRadiusMode = false;
 let drawPoints = [];   // array of [lng, lat] pairs
 
 // ---------- Map initialisation ----------
+const initialLocations = readMapData('map-records').filter(record => record.coordinates).map(record => record.coordinates);
+const initialBounds = initialLocations.length ? new maplibregl.LngLatBounds() : undefined;
+initialLocations.forEach(location => initialBounds.extend(location));
 const map = new maplibregl.Map({
     container: 'map',
-    style: {
-        version: 8,
-        sources: {
-            'satellite': {
-                type: 'raster',
-                tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-                tileSize: 256,
-                attribution: '© Esri, Maxar, Earthstar Geographics'
-            },
-            'labels': {
-                type: 'raster',
-                tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'],
-                tileSize: 256,
-                attribution: '© Esri'
-            }
-        },
-        layers: [
-            { id: 'satellite-layer', type: 'raster', source: 'satellite', minzoom: 0, maxzoom: 22 },
-            { id: 'labels-layer',    type: 'raster', source: 'labels',    minzoom: 0, maxzoom: 22 }
-        ]
-    },
-    center: [133.7751, -25.2744],
-    zoom: 4
+    maxZoom: 19,
+    bounds: initialBounds,
+    fitBoundsOptions: {padding:55, maxZoom:14},
+    style: {version:8,sources:{basemap:{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,maxzoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'}},layers:[{id:'basemap',type:'raster',source:'basemap'}]},
+    center: readMapData('map-centre') || readMapData('map-records').find(r => r.coordinates)?.coordinates || [133.7751, -25.2744],
+    zoom: readMapData('map-centre') ? 12 : 4
 });
 
 map.addControl(new maplibregl.NavigationControl(), 'top-right');
 
 // ---------- Map click handler (draw mode + radius mode) ----------
 map.on('click', (e) => {
+    if (isDrawing || isRadiusMode) e.preventDefault();
     if (isDrawing) {
         drawPoints.push([e.lngLat.lng, e.lngLat.lat]);
         updateDrawLayer();
@@ -366,26 +243,44 @@ function runSpatialSearch(geometry) {
 
 // ---------- Data layers ----------
 map.on('load', () => {
+    document.getElementById('map-state').hidden = true;
+    const records = readMapData('map-records');
+    const mappedRecords = records.filter(r => r.coordinates);
+
+
+
+    const selectedId = document.querySelector('[data-map-record][aria-current]')?.dataset.mapRecord;
+    const labels = [];
+    for (const record of mappedRecords.filter(r => mappedRecords.length <= 12 || r.id === selectedId)) {
+      const link = document.createElement('a');
+      link.className = 'map-collar-label' + (record.id === selectedId ? ' selected' : '');
+      link.textContent = record.name;
+      const target = new URL(window.location.href); target.searchParams.set('record', record.id);
+      link.href = target.pathname + target.search;
+      link.setAttribute('aria-label', 'Select drillhole ' + record.name);
+      link.addEventListener('click', event => { if (isDrawing || isRadiusMode) event.preventDefault(); });
+      labels.push(new maplibregl.Marker({element:link, anchor:'left', offset:[11,0]}).setLngLat(record.coordinates).addTo(map));
+    }
 
     // Projects
-    map.addSource('projects-source', { type: 'geojson', data: "{% url 'geojson_projects' %}" });
-    map.addLayer({ id: 'projects-fill',    type: 'fill', source: 'projects-source', paint: { 'fill-color': '#0e7490', 'fill-opacity': 0.3 } });
-    map.addLayer({ id: 'projects-outline', type: 'line', source: 'projects-source', paint: { 'line-color': '#0e7490', 'line-width': 2 } });
+    map.addSource('projects-source', { type: 'geojson', data: "{% workspace_url 'geojson_projects' %}" });
+    map.addLayer({ id: 'projects-fill',    type: 'fill', source: 'projects-source', paint: { 'fill-color': '#488b70', 'fill-opacity': 0.07 } });
+    map.addLayer({ id: 'projects-outline', type: 'line', source: 'projects-source', paint: { 'line-color': '#abe2ce', 'line-width': 1.5, 'line-dasharray':[4,3] } });
 
     // Tenements
-    map.addSource('tenements-source', { type: 'geojson', data: "{% url 'geojson_tenements' %}" });
-    map.addLayer({ id: 'tenements-fill',    type: 'fill', source: 'tenements-source', paint: { 'fill-color': '#9333ea', 'fill-opacity': 0.25 } });
-    map.addLayer({ id: 'tenements-outline', type: 'line', source: 'tenements-source', paint: { 'line-color': '#9333ea', 'line-width': 2, 'line-dasharray': [2,2] } });
+    map.addSource('tenements-source', { type: 'geojson', data: "{% workspace_url 'geojson_tenements' %}" });
+    map.addLayer({ id: 'tenements-fill',    type: 'fill', source: 'tenements-source', paint: { 'fill-color': '#798e7f', 'fill-opacity': 0.04 } });
+    map.addLayer({ id: 'tenements-outline', type: 'line', source: 'tenements-source', paint: { 'line-color': '#798e7f', 'line-width': 2, 'line-dasharray': [2,2] } });
 
     // Prospects
-    map.addSource('prospects-source', { type: 'geojson', data: "{% url 'geojson_prospects' %}" });
+    map.addSource('prospects-source', { type: 'geojson', data: "{% workspace_url 'geojson_prospects' %}" });
     map.addLayer({ id: 'prospects-layer', type: 'circle', source: 'prospects-source',
-        paint: { 'circle-radius': 8, 'circle-color': '#dc2626', 'circle-stroke-width': 2, 'circle-stroke-color': '#ffffff' } });
+        paint: { 'circle-radius': 8, 'circle-color': '#b28549', 'circle-stroke-width': 2, 'circle-stroke-color': '#ffffff' } });
 
     // Drillholes
-    map.addSource('drillholes-source', { type: 'geojson', data: "{% url 'geojson_drillholes' %}" });
+    map.addSource('drillholes-source', { type: 'geojson', data: "{% workspace_url 'geojson_drillholes' %}" });
     map.addLayer({ id: 'drillholes-layer', type: 'circle', source: 'drillholes-source',
-        paint: { 'circle-radius': 5, 'circle-color': '#2563eb', 'circle-stroke-width': 1, 'circle-stroke-color': '#ffffff' } });
+        paint: { 'circle-radius': 5, 'circle-color': '#247b65', 'circle-stroke-width': 1, 'circle-stroke-color': '#ffffff' } });
 
     // Draw overlay layers (rendered above all data layers)
     map.addSource('draw-source', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
@@ -420,7 +315,10 @@ map.on('load', () => {
     document.getElementById('toggle-prospects').addEventListener('change', e =>
         map.setLayoutProperty('prospects-layer', 'visibility', e.target.checked ? 'visible' : 'none'));
     document.getElementById('toggle-drillholes').addEventListener('change', e =>
-        map.setLayoutProperty('drillholes-layer', 'visibility', e.target.checked ? 'visible' : 'none'));
+        {
+        map.setLayoutProperty('drillholes-layer', 'visibility', e.target.checked ? 'visible' : 'none');
+        labels.forEach(marker => { marker.getElement().hidden = !e.target.checked; });
+      });
 
     // --- Popups ---
     // Use text nodes for record values; imported names are not HTML.
@@ -430,13 +328,12 @@ map.on('load', () => {
       'prospects-layer': p => mapPopupContent('Prospect: ' + (p.name || 'Unnamed')),
       'drillholes-layer': p => mapPopupContent('Drillhole: ' + (p.name || 'Unnamed'), [['Depth', p.depth == null ? null : p.depth + 'm'], ['Azimuth', p.azimuth == null ? null : p.azimuth + '°'], ['Dip', p.dip == null ? null : p.dip + '°']]),
     };
-    for (const [layer, content] of Object.entries(popupLayers)) {
-      map.on('click', layer, e => {
-        if (isDrawing) return;
-        new maplibregl.Popup().setLngLat(e.lngLat)
-          .setDOMContent(content(e.features[0].properties)).addTo(map);
-      });
-    }
+    map.on('click', e => {
+      if (e.defaultPrevented) return;
+      const feature = map.queryRenderedFeatures(e.point, {layers:Object.keys(popupLayers)})[0];
+      if (!feature) return;
+      new maplibregl.Popup().setLngLat(e.lngLat).setDOMContent(recordPopup(popupLayers[feature.layer.id],feature)).addTo(map);
+    });
 
     // Pointer cursor on hover (suppressed during drawing)
     ['projects-fill','tenements-fill','prospects-layer','drillholes-layer'].forEach(id => {
@@ -444,5 +341,16 @@ map.on('load', () => {
         map.on('mouseleave', id, () => { if (!isDrawing) map.getCanvas().style.cursor = ''; });
     });
 });
-</script>
-{% endblock %}
+
+function recordPopup(content, feature) {
+  const el = content(feature.properties);
+  const key = String(feature.id || feature.properties.pk || '');
+  const record = readMapData('map-records').find(r => r.id === key) || (feature.layer.id === 'drillholes-layer' && /^[0-9a-f-]{36}$/.test(key) ? {url: "{% url 'drillhole_detail' '00000000-0000-0000-0000-000000000000' %}".replace('00000000-0000-0000-0000-000000000000',key)} : null);
+  if (record) { const link = document.createElement('a'); link.href = record.url; link.textContent = 'Open drillhole record'; el.append(document.createElement('br'),link); }
+  return el;
+}
+map.on('error', () => { const el=document.getElementById('map-state'); el.hidden=false; el.textContent='Some map imagery could not load. Geological records and their detail pages remain available.'; });
+Object.assign(window,{startDrawing,finishDrawing,cancelDrawing,clearSearch,startRadiusMode,cancelRadiusMode});
+
+} else {document.getElementById('map-state').textContent='The map viewer is unavailable. Use the record list to continue.';document.querySelectorAll('button[onclick]').forEach(b=>b.disabled=true);}
+</script>{% endblock %}

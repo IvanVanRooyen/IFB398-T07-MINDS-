@@ -1,18 +1,20 @@
 {% extends "base.html" %}
+{% load workspace_tags %}
 {% load static %}
 
 {% block head_extra %}
-<link href="https://unpkg.com/maplibre-gl@5.5.0/dist/maplibre-gl.css" rel="stylesheet" />
-<script src="https://unpkg.com/maplibre-gl@5.5.0/dist/maplibre-gl.js"></script>
+<link href="{% static 'vendor/maplibre-gl.css' %}" rel="stylesheet" />
+<script src="{% static 'vendor/maplibre-gl.js' %}"></script>
 {% endblock %}
 
+{% block title %}Tenement form — MINDS{% endblock %}
 {% block content %}
 
 <div class="mb-4 text-sm text-gray-600 dark:text-gray-400">
-  <a href="{% url 'tenements' %}" class="hover:text-cyan-600 dark:hover:text-cyan-400">Tenements</a>
+  <a href="{% workspace_url 'tenements' %}" class="hover:text-cyan-600 dark:hover:text-cyan-400">Tenements</a>
   <span class="mx-2">/</span>
   {% if editing %}
-    <a href="{% url 'tenement_detail' tenement.pk %}" class="hover:text-cyan-600 dark:hover:text-cyan-400">{{ tenement.name }}</a>
+    <a href="{% workspace_url 'tenement_detail' tenement.pk %}" class="hover:text-cyan-600 dark:hover:text-cyan-400">{{ tenement.name }}</a>
     <span class="mx-2">/</span>
     <span class="text-gray-900 dark:text-gray-100">Edit</span>
   {% else %}
@@ -120,9 +122,9 @@
           Save Tenement
         </button>
         {% if editing %}
-          <a href="{% url 'tenement_detail' tenement.pk %}" class="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300">Cancel</a>
+          <a href="{% workspace_url 'tenement_detail' tenement.pk %}" class="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300">Cancel</a>
         {% else %}
-          <a href="{% url 'tenements' %}" class="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300">Cancel</a>
+          <a href="{% workspace_url 'tenements' %}" class="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300">Cancel</a>
         {% endif %}
       </div>
     </form>

@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% load workspace_tags %}
+{% block title %}Audit log — MINDS{% endblock %}
 {% block content %}
 
 <div class="mb-6 flex items-center justify-between">
@@ -13,7 +15,7 @@
 </div>
 
 <!-- Filters -->
-<form method="get" class="bg-white dark:bg-gray-900 rounded-xl shadow p-4 mb-6 flex flex-wrap gap-3 items-end">
+<form method="get" class="bg-white dark:bg-gray-900 rounded-xl shadow p-4 mb-6 flex flex-wrap gap-3 items-end">{% if workspace.project %}<input type="hidden" name="project" value="{{ workspace.project.pk }}">{% endif %}
   <div>
     <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Action</label>
     <select name="action" class="border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400">
@@ -52,7 +54,7 @@
 <!-- Table -->
 {% if page_obj.object_list %}
 <div class="bg-white dark:bg-gray-900 rounded-xl shadow overflow-hidden">
-  <table class="w-full text-sm">
+  <div class="table-scroll" role="region" aria-label="Records table" tabindex="0"><table class="w-full text-sm">
     <thead class="bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
       <tr>
         <th class="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-400 text-xs">Timestamp</th>
@@ -92,14 +94,14 @@
       </tr>
       {% endfor %}
     </tbody>
-  </table>
+  </table></div>
 </div>
 
 <!-- Pagination -->
 {% if page_obj.has_other_pages %}
 <div class="mt-4 flex justify-center gap-2 text-sm">
   {% if page_obj.has_previous %}
-    <a href="?page={{ page_obj.previous_page_number }}&action={{ current_action }}&username={{ current_username }}&date_from={{ current_date_from }}&date_to={{ current_date_to }}&obj_type={{ current_obj_type }}"
+    <a href="{% query_url page=page_obj.previous_page_number %}&action={{ current_action }}&username={{ current_username }}&date_from={{ current_date_from }}&date_to={{ current_date_to }}&obj_type={{ current_obj_type }}"
        class="px-3 py-1 bg-white dark:bg-gray-900 border dark:border-gray-700 rounded hover:bg-gray-50 dark:hover:bg-gray-800">Previous</a>
   {% endif %}
   <span class="px-3 py-1 text-gray-500 dark:text-gray-400">
@@ -107,7 +109,7 @@
     &nbsp;&mdash;&nbsp;{{ page_obj.paginator.count }} entries
   </span>
   {% if page_obj.has_next %}
-    <a href="?page={{ page_obj.next_page_number }}&action={{ current_action }}&username={{ current_username }}&date_from={{ current_date_from }}&date_to={{ current_date_to }}&obj_type={{ current_obj_type }}"
+    <a href="{% query_url page=page_obj.next_page_number %}&action={{ current_action }}&username={{ current_username }}&date_from={{ current_date_from }}&date_to={{ current_date_to }}&obj_type={{ current_obj_type }}"
        class="px-3 py-1 bg-white dark:bg-gray-900 border dark:border-gray-700 rounded hover:bg-gray-50 dark:hover:bg-gray-800">Next</a>
   {% endif %}
 </div>

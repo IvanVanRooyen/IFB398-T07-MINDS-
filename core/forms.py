@@ -5,6 +5,23 @@ from .models import Document, Process, Prospect, Sample, Survey, Tenement
 from .tagging import TAG_CHOICES
 
 
+class ProcessForm(ModelForm):
+    class Meta:
+        model = Process
+        fields = ["name", "organisation", "mode", "commodity"]
+        labels = {"mode": "Project type"}
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["name"].required = True
+        self.fields["organisation"].required = True
+        if not user.is_superuser:
+            org = getattr(getattr(user, "profile", None), "organisation", None)
+            self.fields["organisation"].queryset = self.fields["organisation"].queryset.filter(pk=getattr(org, "pk", None))
+            self.fields["organisation"].initial = org
+            self.fields["organisation"].disabled = True
+
+
 class DocumentForm(ModelForm):
     timestamp = forms.DateField(
         required=False,
@@ -260,16 +277,20 @@ class ProspectForm(ModelForm):
         max_digits=10,
         decimal_places=7,
         required=True,
-        widget=forms.HiddenInput(),
+        widget=forms.NumberInput(attrs={"step": "any"}),
+        min_value=-90,
+        max_value=90,
         error_messages={
-            "required": "A mapped location is required. Click on the map to place a pin."
+            "required": "Enter latitude and longitude, or click the map to place a pin."
         },
     )
     longitude = forms.DecimalField(
         max_digits=10,
         decimal_places=7,
         required=True,
-        widget=forms.HiddenInput(),
+        widget=forms.NumberInput(attrs={"step": "any"}),
+        min_value=-180,
+        max_value=180,
     )
     area_geom_geojson = forms.CharField(widget=forms.HiddenInput(), required=False)
 

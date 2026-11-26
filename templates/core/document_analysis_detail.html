@@ -1,5 +1,7 @@
 {% extends "base.html" %}
+{% load workspace_tags %}
 
+{% block title %}Document analysis detail — MINDS{% endblock %}
 {% block content %}
 <div class="max-w-6xl mx-auto px-6 py-8">
     <!-- Header -->
@@ -11,29 +13,21 @@
             </p>
         </div>
 
-        <div class="flex items-center gap-3">
-            <form method="post" action="{% url 'save_document_analysis' document.id %}">
-                {% csrf_token %}
-                <button
-                    type="submit"
-                    class="inline-flex items-center rounded-xl bg-cyan-600 px-6 py-3 text-white font-medium shadow-sm hover:bg-cyan-700 transition"
-                >
-                    Save
-                </button>
-            </form>
+        <div class="actions">
 
-            <a href="{% url 'export_document_analysis' document.pk %}?format=pdf"
+
+            <a href="{% url 'export_document_analysis' document.pk %}?format=pdf{% if workspace.project %}&amp;project={{ workspace.project.pk }}{% endif %}"
               class="inline-flex items-center rounded-xl border border-slate-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-6 py-3 text-slate-700 dark:text-gray-300 font-medium hover:bg-slate-50 dark:hover:bg-gray-800 transition">
                 Export PDF
             </a>
 
-            <a href="{% url 'export_document_analysis' document.pk %}?format=docx"
+            <a href="{% url 'export_document_analysis' document.pk %}?format=docx{% if workspace.project %}&amp;project={{ workspace.project.pk }}{% endif %}"
               class="inline-flex items-center rounded-xl border border-slate-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-6 py-3 text-slate-700 dark:text-gray-300 font-medium hover:bg-slate-50 dark:hover:bg-gray-800 transition">
                 Export DOCX
             </a>
 
             <a
-                href="{% url 'document_analysis_page' %}"
+                href="{% workspace_url 'document_analysis_page' %}"
                 class="inline-flex items-center rounded-xl border border-slate-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-6 py-3 text-slate-700 dark:text-gray-300 font-medium hover:bg-slate-50 dark:hover:bg-gray-800 transition"
             >
                 Back
@@ -49,7 +43,7 @@
 
         <div class="px-8 py-8">
             <div class="prose prose-slate dark:prose-invert max-w-none">
-                {{ analysis|linebreaks }}
+                {% if document.analysis_text %}{{ analysis|linebreaks }}{% else %}<p>No analysis saved for this document. Return to document analysis to request one.</p>{% endif %}
             </div>
         </div>
     </div>

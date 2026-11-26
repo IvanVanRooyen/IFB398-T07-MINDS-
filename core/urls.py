@@ -7,6 +7,7 @@ urlpatterns = [
     path("home/", views.home, name="home"),
     # Projects
     path("projects/", views.projects, name="projects"),
+    path("projects/new/", views.create_project, name="create_project"),
     path("projects/<uuid:pk>/", views.project_detail, name="project_detail"),
     path("prospects/new/", views.create_prospect, name="create_prospect"),
     path("prospects/", views.prospects, name="prospects"),
@@ -60,6 +61,7 @@ urlpatterns = [
     ),
     # AI Routes
     path("ai/reports/", views.report_list_page, name="report_list"),
+    path("ai/reports/new/", views.report_list_page, name="report_compose"),
     path("ai/reports/jobs/<uuid:job_id>/cancel/", views.cancel_report_job, name="cancel_report_job"),
     path("ai/reports/jobs/<uuid:job_id>/retry/", views.retry_report_job, name="retry_report_job"),
     path("ai/reports/generate/", views.generate_report, name="generate_report"),

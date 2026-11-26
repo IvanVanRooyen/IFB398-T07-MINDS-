@@ -1,0 +1,29 @@
+{% load workspace_tags %}
+<nav class="primary-navigation" aria-label="Workspace">
+  <a href="{% workspace_url 'dashboard' %}" {% if workspace.section == 'overview' %}aria-current="page"{% endif %}>{% include 'core/partials/nav_icon.html' with kind='overview' %}Overview</a>
+  <details class="navigation-group" data-navigation-group="projects" {% if workspace.section == 'projects' %}data-current open{% endif %}>
+    <summary>{% include 'core/partials/nav_icon.html' with kind='projects' %}<span>Projects</span><svg class="navigation-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg></summary>
+    <div class="secondary-navigation"><a href="{% url 'projects' %}" {% if workspace.route == 'projects' %}aria-current="page"{% endif %}>All projects</a>{% if workspace.project %}<a href="{% url 'project_detail' workspace.project.pk %}" {% if workspace.route == 'project_detail' %}aria-current="page"{% endif %}>Project overview</a>{% endif %}{% if workspace.can_author %}<a href="{% url 'create_project' %}" {% if workspace.route == 'create_project' %}aria-current="page"{% endif %}>Create project</a>{% endif %}</div>
+  </details>
+  <details class="navigation-group" data-navigation-group="investigation" {% if workspace.section == 'investigation' %}data-current open{% endif %}>
+    <summary>{% include 'core/partials/nav_icon.html' with kind='investigation' %}<span>Investigation</span><svg class="navigation-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg></summary>
+    <div class="secondary-navigation"><a href="{% workspace_url 'map_view' %}" {% if workspace.route == 'map_view' %}aria-current="page"{% endif %}>Map &amp; records</a><a href="{% workspace_url 'prospects' %}" {% if 'prospect' in workspace.route %}aria-current="page"{% endif %}>Prospects</a></div>
+  </details>
+  <details class="navigation-group" data-navigation-group="data" {% if workspace.section == 'data' %}data-current open{% endif %}>
+    <summary>{% include 'core/partials/nav_icon.html' with kind='data' %}<span>Data library</span><svg class="navigation-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg></summary>
+    <div class="secondary-navigation">
+      <a href="{% workspace_url 'documents' %}" {% if 'document' in workspace.route or workspace.route == 'upload' %}aria-current="page"{% endif %}>Documents</a>
+      <a href="{% workspace_url 'drillholes' %}" {% if workspace.route == 'drillholes' or workspace.route == 'drillhole_detail' %}aria-current="page"{% endif %}>Drillholes</a>
+      <a href="{% workspace_url 'samples' %}" {% if 'sample' in workspace.route %}aria-current="page"{% endif %}>Samples</a>
+      <a href="{% workspace_url 'surveys' %}" {% if 'survey' in workspace.route %}aria-current="page"{% endif %}>Field surveys</a>
+      <a href="{% workspace_url 'tenements' %}" {% if 'tenement' in workspace.route %}aria-current="page"{% endif %}>Tenements</a>
+      {% if workspace.can_import %}<a href="{% workspace_url 'drillhole_import' %}" {% if workspace.route == 'drillhole_import' %}aria-current="page"{% endif %}>Import data</a>{% endif %}
+    </div>
+  </details>
+  <details class="navigation-group" data-navigation-group="reports" {% if workspace.section == 'reports' %}data-current open{% endif %}>
+    <summary>{% include 'core/partials/nav_icon.html' with kind='reports' %}<span>Reports &amp; review</span><svg class="navigation-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg></summary>
+    <div class="secondary-navigation"><a href="{% workspace_url 'report_list' %}" {% if workspace.route != 'approval_workflows_list' and workspace.route != 'report_compose' %}aria-current="page"{% endif %}>Report library</a>{% if workspace.can_compose %}<a href="{% workspace_url 'report_compose' %}" {% if workspace.route == 'report_compose' %}aria-current="page"{% endif %}>Prepare report</a>{% endif %}{% if workspace.can_review %}<a href="{% workspace_url 'approval_workflows_list' %}" {% if workspace.route == 'approval_workflows_list' %}aria-current="page"{% endif %}>Review queue</a>{% endif %}</div>
+  </details>
+  {% if workspace.can_audit %}<a class="admin-link" href="{% url 'audit_log' %}">Audit history</a>{% endif %}
+  {% if workspace.can_admin %}<a href="{% url 'admin:index' %}">Platform administration</a>{% endif %}
+</nav>

@@ -1,3 +1,4 @@
+{% load workspace_tags %}
 {% if total == 0 %}
   <div class="text-center py-6 text-gray-500 dark:text-gray-400">
     <p class="text-lg font-medium">No features found in this area.</p>
@@ -65,7 +66,7 @@
       <ul class="space-y-1">
         {% for doc in documents %}
         <li class="text-sm text-gray-700 dark:text-gray-300 px-2 py-1 bg-green-50 dark:bg-green-900/20 rounded flex items-center justify-between">
-          <a href="{% url 'document_detail' doc.id %}" class="text-cyan-600 dark:text-cyan-400 hover:underline truncate max-w-xs">
+          <a href="{% workspace_url 'document_detail' doc.id %}" class="text-cyan-600 dark:text-cyan-400 hover:underline truncate max-w-xs">
             {{ doc.title }}
           </a>
           <span class="text-xs text-gray-400 dark:text-gray-500 ml-2 shrink-0">{{ doc.doc_type|default:"" }}</span>

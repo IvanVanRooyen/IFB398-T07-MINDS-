@@ -1,9 +1,11 @@
 {% extends "base.html" %}
+{% load workspace_tags %}
+{% block title %}Ai insights — MINDS{% endblock %}
 {% block content %}
 {% load static %}
 
     <div class="mb-6">
-      <h1 class="text-3xl font-bold">📊 Reporting</h1>
+      <h1 class="text-3xl font-bold"> Reporting</h1>
       <p class="text-gray-600 dark:text-gray-400 mt-2">AI-powered report generation</p>
     </div>
 
@@ -14,7 +16,7 @@
       <div class="bg-white dark:bg-gray-900 rounded-xl shadow-lg p-6">
         <div class="flex items-center gap-3 mb-4">
           <div class="w-12 h-12 bg-cyan-100 dark:bg-cyan-900/40 rounded-lg flex items-center justify-center text-2xl">
-            📊
+
           </div>
           <div>
             <h2 class="text-xl font-semibold">Project Reports</h2>
@@ -25,7 +27,7 @@
           Automatically generate detailed project reports using AI analysis of documents and data.
         </p>
         <div class="flex gap-2">
-          <a href="{% url 'report_list' %}"
+          <a href="{% workspace_url 'report_list' %}"
             class="flex-1 px-4 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 text-center">
             Generate Report
           </a>
@@ -36,7 +38,7 @@
       <div class="bg-white dark:bg-gray-900 rounded-xl shadow-lg p-6">
         <div class="flex items-center gap-3 mb-4">
           <div class="w-12 h-12 bg-emerald-100 rounded-lg flex items-center justify-center text-2xl">
-            🕓
+
           </div>
           <div>
             <h2 class="text-xl font-semibold">Report History</h2>
@@ -46,7 +48,7 @@
         <p class="text-gray-700 dark:text-gray-300 mb-4">
           View all previously generated reports, track changes over time, and restore any past version.
         </p>
-        <a href="{% url 'all_reports_history' %}"
+        <a href="{% workspace_url 'all_reports_history' %}"
           class="block text-center px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700">
           View All Reports
         </a>
@@ -74,7 +76,7 @@
                   {% endif %}
                 </p>
               </div>
-              <a href="{% url 'saved_report_editor' report.id %}"
+              <a href="{% workspace_url 'saved_report_editor' report.id %}"
                 class="px-3 py-1 text-cyan-600 dark:text-cyan-400 hover:underline text-sm">
                 Open
               </a>
@@ -90,7 +92,7 @@
 
     <!-- Recent Projects for Report Generation -->
     <div class="bg-white dark:bg-gray-900 rounded-xl shadow-lg overflow-hidden">
-      <div class="bg-gradient-to-r from-cyan-600 to-blue-600 text-white p-4">
+      <div class="bg-gray-700 text-white p-4">
         <h2 class="text-xl font-semibold">Generate Reports by Projects</h2>
       </div>
 
@@ -103,22 +105,22 @@
                 <p class="text-sm text-gray-600 dark:text-gray-400">{{ project.mode }} • {{ project.commodity|default:"No commodity" }}</p>
               </div>
               <div class="flex gap-2">
-                <form method="POST" action="{% url 'generate_report' %}">
+                <form method="POST" action="{% workspace_url 'generate_report' %}">
                   {% csrf_token %}
                   <input type="hidden" name="process_id" value="{{ project.id }}">
                   <button type="submit" class="px-3 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 text-sm">
                     Preview
                   </button>
                 </form>
-                <a href="{% url 'report_history' project.id %}"
+                <a href="{% workspace_url 'report_history' project.id %}"
                   class="px-3 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 text-sm">
                   History
                 </a>
-                <a href="{% url 'project_report_pdf' project.id %}"
+                <a href="{% workspace_url 'project_report_pdf' project.id %}"
                   class="px-3 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm">
                   PDF ↓
                 </a>
-                <a href="{% url 'project_report_docx' project.id %}"
+                <a href="{% workspace_url 'project_report_docx' project.id %}"
                   class="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm">
                   DOCX ↓
                 </a>
@@ -137,7 +139,7 @@
     <!-- AI Configuration Status -->
     <div class="mt-8 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 rounded-xl p-6">
       <div class="flex items-start gap-3">
-        <div class="text-2xl">ℹ️</div>
+        <div class="text-2xl">ℹ</div>
         <div>
           <h3 class="font-semibold text-blue-900 dark:text-blue-400 mb-2">AI Configuration</h3>
           <p class="text-sm text-blue-800 dark:text-blue-400 mb-2">

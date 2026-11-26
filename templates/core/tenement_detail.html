@@ -1,9 +1,11 @@
 {% extends "base.html" %}
+{% load workspace_tags %}
+{% block title %}Tenement detail — MINDS{% endblock %}
 {% block content %}
 {% load static %}
 
 <div class="mb-4 text-sm text-gray-600 dark:text-gray-400">
-  <a href="{% url 'tenements' %}" class="hover:text-cyan-600">Tenements</a>
+  <a href="{% workspace_url 'tenements' %}" class="hover:text-cyan-600">Tenements</a>
   <span class="mx-2">/</span>
   <span class="text-gray-900 dark:text-gray-100">{{ tenement.name }}</span>
 </div>
@@ -13,13 +15,13 @@
   <div class="bg-gradient-to-r from-purple-600 to-purple-800 text-white p-6">
     <div class="flex items-start justify-between">
       <div>
-        <h1 class="text-3xl font-bold mb-1">🗺️ {{ tenement.name }}</h1>
+        <h1 class="text-3xl font-bold mb-1"> {{ tenement.name }}</h1>
         <p class="text-purple-200 text-sm">{{ tenement.organisation.name }}</p>
       </div>
-      <a href="{% url 'edit_tenement' tenement.pk %}"
+      {% if workspace.can_author %}<a href="{% workspace_url 'edit_tenement' tenement.pk %}"
          class="px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 text-white text-sm rounded-lg transition">
         Edit Tenement
-      </a>
+      </a>{% endif %}
     </div>
   </div>
 
@@ -27,7 +29,7 @@
     <div>
       <p class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">Project</p>
       <p class="font-medium">
-        <a href="{% url 'project_detail' tenement.process.pk %}" class="text-cyan-700 hover:underline">
+        <a href="{% workspace_url 'project_detail' tenement.process.pk %}" class="text-cyan-700 hover:underline">
           {{ tenement.process.name }}
         </a>
       </p>
@@ -35,7 +37,7 @@
     <div>
       <p class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">Spatial Boundary</p>
       <p class="font-medium {% if not tenement.geom %}text-yellow-600{% endif %}">
-        {% if tenement.geom %}Mapped{% else %}Not mapped — <a href="{% url 'edit_tenement' tenement.pk %}" class="text-cyan-600 dark:text-cyan-400 hover:underline">add boundary</a>{% endif %}
+        {% if tenement.geom %}Mapped{% else %}Not mapped — {% if workspace.can_author %}<a href="{% workspace_url 'edit_tenement' tenement.pk %}" class="text-cyan-600 dark:text-cyan-400 hover:underline">add boundary</a>{% endif %}{% endif %}
       </p>
     </div>
     <div>
@@ -54,8 +56,8 @@
   <div id="tenement-map" style="height: 350px;"></div>
 </div>
 
-<link href="https://unpkg.com/maplibre-gl@5.5.0/dist/maplibre-gl.css" rel="stylesheet" />
-<script src="https://unpkg.com/maplibre-gl@5.5.0/dist/maplibre-gl.js"></script>
+<link href="{% static 'vendor/maplibre-gl.css' %}" rel="stylesheet" />
+<script src="{% static 'vendor/maplibre-gl.js' %}"></script>
 {{ tenement.geom.json|json_script:"tenement_detail-data-0" }}
 <script>
 const GEOM = readMapData("tenement_detail-data-0");
@@ -112,13 +114,13 @@ map.on('load', () => {
 <!-- Documents -->
 <div class="bg-white dark:bg-gray-900 rounded-xl shadow overflow-hidden">
   <div class="px-6 py-4 border-b dark:border-gray-700 flex items-center justify-between">
-    <h2 class="text-lg font-semibold">📄 Associated Documents</h2>
-    <a href="{% url 'upload' %}" class="px-4 py-2 bg-cyan-600 text-white text-sm rounded-lg hover:bg-cyan-700">
+    <h2 class="text-lg font-semibold"> Associated Documents</h2>
+    {% if workspace.can_upload %}<a href="{% workspace_url 'upload' %}" class="px-4 py-2 bg-cyan-600 text-white text-sm rounded-lg hover:bg-cyan-700">
       Upload Document
-    </a>
+    </a>{% endif %}
   </div>
   {% if documents %}
-    <table class="w-full text-sm">
+    <div class="table-scroll" role="region" aria-label="Records table" tabindex="0"><table class="w-full text-sm">
       <thead class="bg-gray-50 dark:bg-gray-800 text-left text-gray-500 dark:text-gray-400 border-b dark:border-gray-700">
         <tr>
           <th class="px-6 py-3">Title</th>
@@ -131,7 +133,7 @@ map.on('load', () => {
         {% for doc in documents %}
         <tr class="hover:bg-gray-50 dark:hover:bg-gray-800">
           <td class="px-6 py-3">
-            <a href="{% url 'document_detail' doc.pk %}" class="text-cyan-700 hover:underline font-medium">
+            <a href="{% workspace_url 'document_detail' doc.pk %}" class="text-cyan-700 hover:underline font-medium">
               {{ doc.title }}
             </a>
           </td>
@@ -145,7 +147,7 @@ map.on('load', () => {
         </tr>
         {% endfor %}
       </tbody>
-    </table>
+    </table></div>
   {% else %}
     <div class="px-6 py-8 text-center text-gray-400 dark:text-gray-500 text-sm">
       No documents linked to this tenement yet.

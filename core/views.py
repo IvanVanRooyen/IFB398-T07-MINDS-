@@ -50,6 +50,7 @@ from .ai.granite_client import GraniteClient
 from .forms import (
     DocumentForm,
     DocumentSearchForm,
+    ProcessForm,
     ProspectForm,
     SampleForm,
     SurveyForm,
@@ -81,6 +82,7 @@ from .reporting import appendix as report_appendix
 from .reporting.exports import docx_appendix, pdf_appendix
 from .tagging import TAG_LABEL
 from .utils import chunk_text, extract_text, sha256_file
+from .workspace import bind_project, project_scope, report_series, selected_project
 
 log = logging.getLogger(__name__)
 
@@ -103,6 +105,8 @@ def _get_accessible_object(request, model, **lookups):
     if getattr(getattr(obj, "_meta", None), "label_lower", None) == "core.savedreport" and not request.user.is_superuser:
         if obj.source_documents.exclude(_document_filter(request)).exists():
             raise PermissionDenied
+    if request.method == "GET" and hasattr(obj, "process"):
+        bind_project(request, obj.process)
     return obj
 
 
@@ -181,23 +185,25 @@ def dashboard(request):
     Dashboard cards + quick links. Works even if domain models aren’t ready yet.
     """
     org_filter = _org_qs_filter(request)
-    Prospect = _get_model("core", "Prospect")
-    Drillhole = _get_model("core", "Drillhole")
-    Tenement = _get_model("core", "Tenement")
+    projects_qs = project_scope(request, Process.objects.filter(org_filter), "pk")
+    docs = project_scope(request, Document.objects.filter(_document_filter(request), is_latest=True))
+    holes = project_scope(request, Drillhole.objects.filter(org_filter))
+    prospects_qs = project_scope(request, Prospect.objects.filter(org_filter))
+    reports = report_series(project_scope(request, _visible_reports(request))).select_related("process")
     metrics = {
-        "project_count": Process.objects.filter(org_filter).count(),
-        "document_count": Document.objects.filter(_document_filter(request), is_latest=True).count(),
-        "prospect_count": Prospect.objects.filter(org_filter).count() if Prospect else 0,
-        "drillhole_count": Drillhole.objects.filter(org_filter).count() if Drillhole else 0,
-        "tenement_count": Tenement.objects.filter(org_filter).count() if Tenement else 0,
+        "project_count": projects_qs.count(), "document_count": docs.count(),
+        "prospect_count": prospects_qs.count(), "drillhole_count": holes.count(),
+        "tenement_count": project_scope(request, Tenement.objects.filter(org_filter)).count(),
     }
-    recent_docs = Document.objects.filter(_document_filter(request), is_latest=True).order_by("-created_at")[:8]
-    return render(
-        request,
-        "core/dashboard.html",
-        {"metrics": metrics, "recent_docs": recent_docs},
-    )
-
+    return render(request, "core/dashboard.html", {
+        "metrics": metrics, "recent_docs": docs.order_by("-created_at")[:8],
+        "recent_projects": projects_qs.order_by("-created_at")[:6],
+        "recent_reports": reports.order_by("-created_at")[:5],
+        "draft_count": reports.filter(status="DRAFT").count(),
+        "review_count": reports.filter(status="UNDER_REVIEW").count(),
+        "unmapped_count": holes.filter(collar_location__isnull=True).count(),
+        "unmapped_holes": holes.filter(collar_location__isnull=True).order_by("name")[:5],
+    })
 
 # Optional: HTMX endpoint to refresh stats without reloading the whole page
 @login_required
@@ -413,7 +419,7 @@ def upload_doc(request):
 
     # GET
     _upload_org = getattr(getattr(request.user, "profile", None), "organisation", None)
-    form = DocumentForm(organisation=_upload_org, user=request.user)
+    form = DocumentForm(organisation=_upload_org, user=request.user, initial={"process": selected_project(request)})
     docs = Document.objects.filter(_document_filter(request), is_latest=True).order_by("-created_at")[
         :20
     ]
@@ -447,6 +453,7 @@ def documents(request):
         .order_by("-created_at")
     )
 
+    qs = project_scope(request, qs)
     q_value = ""
     if form.is_valid():
         # Full-text : title, doc_type, confidentiality, project name, org
@@ -522,6 +529,7 @@ def documents(request):
         ]
     )
 
+    filters_active = filters_active or bool(selected_project(request))
     page_num = request.GET.get("page", "1")
 
     # Serve from cache for the default view (no filters, page 1)
@@ -759,10 +767,13 @@ def projects(request):
         .annotate(
             prospect_count=Count("prospect", distinct=True),
             drillhole_count=Count("drillhole", distinct=True),
-            document_count=Count("document", filter=document_filter(request.user, "document__"), distinct=True),
+            document_count=Count("document", filter=document_filter(request.user, "document__") & Q(document__is_latest=True), distinct=True),
         )
         .order_by("-created_at")
     )
+    q = request.GET.get("q", "").strip()
+    if q:
+        qs = qs.filter(Q(name__icontains=q) | Q(commodity__icontains=q))
     page = _paginate(qs, request)
     return render(request, "core/projects.html", {"page": page})
 
@@ -776,23 +787,24 @@ def project_detail(request, pk):
     org_filter = _org_qs_filter(request)
     process = get_object_or_404(Process.objects.filter(org_filter), pk=pk)
 
+    bind_project(request, process)
     prospects_qs = Prospect.objects.filter(_org_qs_filter(request), process=process).order_by("-created_at")
     drillholes_qs = Drillhole.objects.filter(_org_qs_filter(request), process=process).order_by("name")
     tenements_qs = Tenement.objects.filter(_org_qs_filter(request), process=process).order_by("name")
     documents_qs = Document.objects.filter(_document_filter(request), process=process, is_latest=True).order_by("-created_at")
-    reports_qs = _visible_reports(request).filter(process=process).order_by("-created_at")
+    reports_qs = report_series(_visible_reports(request).filter(process=process)).order_by("-created_at")
 
     return render(
         request,
         "core/project_detail.html",
         {
             "process": process,
-            "prospects": prospects_qs,
-            "drillholes": drillholes_qs,
-            "tenements": tenements_qs,
+            "prospects": prospects_qs[:6], "prospects_total": prospects_qs.count(),
+            "drillholes": drillholes_qs[:8], "drillholes_total": drillholes_qs.count(),
+            "tenements": tenements_qs[:6], "tenements_total": tenements_qs.count(),
             "documents": documents_qs[:10],
             "documents_total": documents_qs.count(),
-            "reports": reports_qs,
+            "reports": reports_qs[:6], "reports_total": reports_qs.count(),
         },
     )
 
@@ -804,6 +816,10 @@ def prospects(request):
     Prospect = _get_model("core", "Prospect")
     if Prospect:
         qs = Prospect.objects.filter(_org_qs_filter(request)).order_by("-created_at")
+        qs = project_scope(request, qs)
+        q = request.GET.get("q", "").strip()
+        if q:
+            qs = qs.filter(name__icontains=q)
         page = _paginate(qs, request)
     else:
         qs, page = [], None
@@ -902,13 +918,7 @@ def create_prospect(request):
         )
         return redirect("prospects")
 
-    initial_process_id = request.GET.get("project")
-    initial_process = None
-    if initial_process_id:
-        try:
-            initial_process = Process.objects.get(pk=initial_process_id, organisation=org)
-        except Process.DoesNotExist:
-            pass
+    initial_process = selected_project(request)
 
     if request.method == "POST":
         form = ProspectForm(request.POST, organisation=org, initial_process=initial_process)
@@ -1103,6 +1113,10 @@ def samples(request):
         .select_related("process", "prospect")
         .order_by("-created_at")
     )
+    qs = project_scope(request, qs)
+    q = request.GET.get("q", "").strip()
+    if q:
+        qs = qs.filter(name__icontains=q)
     prospect_id = request.GET.get("prospect")
     if prospect_id:
         qs = qs.filter(prospect_id=prospect_id)
@@ -1149,7 +1163,8 @@ def create_sample(request):
             return redirect("sample_detail", pk=sample.pk)
         return render(request, "core/sample_form.html", {"form": form})
 
-    form = SampleForm(organisation=org, initial_prospect=initial_prospect)
+    form = SampleForm(organisation=org, initial_prospect=initial_prospect,
+                      initial={"process": selected_project(request)})
     return render(
         request,
         "core/sample_form.html",
@@ -1184,6 +1199,10 @@ def surveys(request):
         .select_related("process", "prospect")
         .order_by("-created_at")
     )
+    qs = project_scope(request, qs)
+    q = request.GET.get("q", "").strip()
+    if q:
+        qs = qs.filter(name__icontains=q)
     prospect_id = request.GET.get("prospect")
     if prospect_id:
         qs = qs.filter(prospect_id=prospect_id)
@@ -1229,7 +1248,8 @@ def create_survey(request):
             return redirect("survey_detail", pk=survey.pk)
         return render(request, "core/survey_form.html", {"form": form})
 
-    form = SurveyForm(organisation=org, initial_prospect=initial_prospect)
+    form = SurveyForm(organisation=org, initial_prospect=initial_prospect,
+                      initial={"process": selected_project(request)})
     return render(
         request,
         "core/survey_form.html",
@@ -1546,6 +1566,12 @@ def drillholes(request):
     Drillhole = _get_model("core", "Drillhole")
     if Drillhole:
         qs = Drillhole.objects.filter(_org_qs_filter(request)).order_by("-created_at")
+        qs = project_scope(request, qs)
+        q = request.GET.get("q", "").strip()
+        if q:
+            qs = qs.filter(name__icontains=q)
+        if request.GET.get("position") == "unmapped":
+            qs = qs.filter(collar_location__isnull=True)
         page = _paginate(qs, request)
     else:
         qs, page = [], None
@@ -1557,7 +1583,7 @@ def drillholes(request):
     return render(
         request,
         "core/drillholes.html",
-        {"page": page, "model_exists": Drillhole is not None, "prospects": prospects},
+        {"page": page, "model_exists": Drillhole is not None, "prospects": project_scope(request, prospects), "unmapped_count": project_scope(request, Drillhole.objects.filter(_org_qs_filter(request), collar_location__isnull=True)).count() if Drillhole else 0},
     )
 
 
@@ -1604,14 +1630,19 @@ def drillhole_import(request):
     organisations = organisations.order_by("name")
     processes = Process.objects.filter(org_filter).select_related("organisation").order_by("name")
 
-    context = {"organisations": organisations, "processes": processes}
+    project = selected_project(request)
+    context = {"organisations": organisations, "processes": processes,
+               "selected_proc": str(project.pk) if project else "",
+               "selected_org": str(project.organisation_id) if project else ""}
 
     if request.method == "POST":
         file = request.FILES.get("file")
         org_id = request.POST.get("organisation", "").strip()
         proc_id = request.POST.get("process", "").strip()
+        context.update(selected_org=org_id, selected_proc=proc_id)
         dry_run = request.POST.get("dry_run") == "on"
         update = request.POST.get("update") == "on"
+        context.update(dry_run=dry_run, update=update)
 
         form_errors = []
         if not file:
@@ -1665,6 +1696,10 @@ def tenements(request):
     Tenement = _get_model("core", "Tenement")
     if Tenement:
         qs = Tenement.objects.filter(_org_qs_filter(request)).order_by("-created_at")
+        qs = project_scope(request, qs)
+        q = request.GET.get("q", "").strip()
+        if q:
+            qs = qs.filter(name__icontains=q)
         page = _paginate(qs, request)
     else:
         qs, page = [], None
@@ -1694,7 +1729,7 @@ def create_tenement(request):
             messages.success(request, f"Tenement '{tenement.name}' created.")
             return redirect("tenement_detail", pk=tenement.pk)
     else:
-        initial = {}
+        initial = {"process": selected_project(request)}
         process_pk = request.GET.get("process")
         if process_pk:
             initial["process"] = process_pk
@@ -1707,6 +1742,7 @@ def create_tenement(request):
 @instrument
 def tenement_detail(request, pk):
     tenement = get_object_or_404(Tenement.objects.filter(_org_qs_filter(request)), pk=pk)
+    bind_project(request, tenement.process)
     documents = Document.objects.filter(_document_filter(request), tenement=tenement, is_latest=True).order_by("-created_at")[
         :10
     ]
@@ -1827,7 +1863,38 @@ def map_view(request):
     """
     Simple map page that we should consider wiring to Leaflet / PostGIS endpoints.
     """
-    return render(request, "core/map.html")
+    holes = project_scope(request, Drillhole.objects.filter(_org_qs_filter(request))).select_related("process", "prospect").order_by("name")
+    chosen = None
+    if request.GET.get("record"):
+        try:
+            chosen = get_object_or_404(holes, pk=request.GET["record"])
+        except (ValueError, ValidationError):
+            raise Http404("Drillhole not found")
+    else:
+        chosen = holes.first()
+    project = selected_project(request)
+    centre = list(project.geom.centroid.coords) if project and project.geom else None
+    records = []
+    for hole in holes[:100]:
+        records.append({"id": str(hole.pk), "name": hole.name,
+                        "coordinates": list(hole.collar_location.coords) if hole.collar_location else None,
+                        "url": reverse("drillhole_detail", args=[hole.pk])})
+    evidence_project = chosen.process if chosen else project
+    documents = Document.objects.filter(_document_filter(request), is_latest=True)
+    reports = report_series(_visible_reports(request))
+    if evidence_project:
+        documents = documents.filter(process=evidence_project)
+        reports = reports.filter(process=evidence_project)
+    return render(request, "core/map.html", {
+        "map_evidence_project": evidence_project,
+        "map_documents": documents.order_by("-created_at")[:3],
+        "map_reports": reports.order_by("-created_at")[:3],
+        "map_holes": holes[:100], "map_holes_total": holes.count(), "selected_hole": chosen,
+        "selected_assay": AssayResult.objects.filter(drillhole=chosen).order_by("from_depth").first() if chosen else None,
+        "selected_lithology": LithologyInterval.objects.filter(drillhole=chosen).order_by("from_depth").first() if chosen else None,
+        "map_records": records, "map_centre": centre,
+        "map_unmapped": holes.filter(collar_location__isnull=True).count(),
+    })
 
 
 @require_GET
@@ -2033,6 +2100,7 @@ def geojson_projects(request):
         "organisation"
     )
 
+    processes = project_scope(request, processes, "pk")
     if not processes.exists():
         return JsonResponse({"type": "FeatureCollection", "features": []})
 
@@ -2066,6 +2134,7 @@ def geojson_tenements(request):
         "organisation", "process"
     )
 
+    tenements = project_scope(request, tenements, "process")
     if not tenements.exists():
         return JsonResponse({"type": "FeatureCollection", "features": []})
 
@@ -2095,6 +2164,7 @@ def geojson_prospects(request):
         "organisation", "process"
     )
 
+    prospects = project_scope(request, prospects, "process")
     features = []
     for p in prospects:
         props = {
@@ -2132,6 +2202,7 @@ def geojson_drillholes(request):
         _org_qs_filter(request), collar_location__isnull=False
     ).select_related("organisation", "process")
 
+    drillholes = project_scope(request, drillholes, "process")
     if not drillholes.exists():
         return JsonResponse({"type": "FeatureCollection", "features": []})
 
@@ -2216,6 +2287,14 @@ def spatial_search(request):
         else []
     )
 
+    processes = project_scope(request, processes, "pk")
+    if TenementModel:
+        tenements = project_scope(request, tenements)
+    if ProspectModel:
+        prospects = project_scope(request, prospects)
+    if DrillholeModel:
+        drillholes = project_scope(request, drillholes)
+
     # Find documents linked to matched spatial entities via DocLink (Group 1)
     documents = []
     DocLinkModel = _get_model("core", "DocLink")
@@ -2289,13 +2368,13 @@ def spatial_search(request):
 
 def _get_generation_job(request, job_id):
     try:
-        return get_object_or_404(report_jobs.visible_jobs(request.user), pk=job_id)
+        return get_object_or_404(project_scope(request, report_jobs.visible_jobs(request.user)), pk=job_id)
     except (ValidationError, ValueError):
         raise Http404("Generation not found")
 
 
 def _job_cards(request):
-    qs = report_jobs.visible_jobs(request.user)
+    qs = project_scope(request, report_jobs.visible_jobs(request.user))
     report_jobs.expire_jobs(qs)
     page = Paginator(qs.select_related("result"), 10).get_page(request.GET.get("jobs_page"))
     records = list(page.object_list)
@@ -2338,6 +2417,10 @@ def retry_report_job(request, job_id):
 @login_required
 @instrument
 def report_list_page(request, composition_form=None, status=200):
+    if getattr(getattr(request, "resolver_match", None), "url_name", "") == "report_compose":
+        require_author(request.user)
+        if not request.user.is_superuser and request.user.profile.role == "COMPETENT_PERSON":
+            raise PermissionDenied
     cards, jobs_page = _job_cards(request)
     if request.GET.get("job_status") == "1":
         response = JsonResponse({"jobs": cards})
@@ -2354,17 +2437,18 @@ def report_list_page(request, composition_form=None, status=200):
     org_filter = _org_qs_filter(request)
     q = request.GET.get("q", "").strip()
 
-    base_qs = _visible_reports(request).select_related("process")
+    base_qs = report_series(project_scope(request, _visible_reports(request))).select_related("process")
 
     if q:
         sq = SearchQuery(q, search_type="websearch")
-        recent_reports = (
+        matching_reports = (
             base_qs.annotate(rank=SearchRank("search_tsv", sq))
             .filter(Q(search_tsv=sq) | Q(title__icontains=q))
-            .order_by("-rank", "-created_at")[:20]
+            .order_by("-rank", "-created_at")
         )
     else:
-        recent_reports = base_qs.order_by("-created_at")[:20]
+        matching_reports = base_qs.order_by("-created_at")
+    recent_reports = matching_reports[:20]
 
     recent_projects = Process.objects.filter(org_filter).order_by("-created_at")
     all_documents = (
@@ -2373,16 +2457,27 @@ def report_list_page(request, composition_form=None, status=200):
         .order_by("-created_at")
     )
 
+    all_documents = project_scope(request, all_documents)
+    project = selected_project(request)
+    composing = bool(composition_form or request.GET.get("resume") or
+                     getattr(getattr(request, "resolver_match", None), "url_name", "") == "report_compose")
+    if project and composition_form is None:
+        composition_form = ReportCompositionForm(user=request.user, initial={
+            "process_id": project.pk, "source_mode": "selected", "drafting_mode": "manual",
+            "report_type": "exploration", "tone": "professional", "include_findings": True,
+            "include_recommendations": True, "include_references": True,
+        })
     response = render(
         request,
-        "core/report_list.html",
+        "core/report_list.html" if composing else "core/report_library.html",
         {
             "recent_reports": recent_reports,
+            "reports_page": _paginate(matching_reports, request),
             "recent_projects": recent_projects,
             "all_documents": all_documents,
             "q": q,
             "composition_form": composition_form or ReportCompositionForm(user=request.user, initial={
-                "source_mode": "selected", "report_type": "exploration", "tone": "professional",
+                "drafting_mode": "manual", "source_mode": "selected", "report_type": "exploration", "tone": "professional",
                 "include_findings": True, "include_recommendations": True, "include_references": True,
             }),
             "selected_document_ids": selected_ids,
@@ -2424,7 +2519,8 @@ def generate_report(request):
             return report_list_page(request, composition_form=form, status=400)
         form.add_error(None, exc)
         return report_list_page(request, composition_form=form, status=400)
-    return redirect(f"{reverse('report_list')}?job={job.pk}")
+    scope = f"&project={job.process_id}" if selected_project(request) else ""
+    return redirect(f"{reverse('report_list')}?job={job.pk}{scope}")
 
 
 
@@ -2929,7 +3025,7 @@ def all_reports_history(request):
     q = request.GET.get("q", "").strip()
 
     reports = (
-        _visible_reports(request)
+        project_scope(request, _visible_reports(request))
         .select_related("process", "created_by")
         .order_by("process__name", "series_id", "-version_number")
     )
@@ -3256,7 +3352,7 @@ def approval_workflows_list(request):
 
     # Get workflow IDs associated with SavedReports in this org
     report_ct = ContentType.objects.get_for_model(SavedReport)
-    report_ids = _visible_reports(request).values_list("id", flat=True)
+    report_ids = project_scope(request, _visible_reports(request)).values_list("id", flat=True)
 
     qs = (
         ApprovalWorkflow.objects.filter(content_type=report_ct, object_id__in=report_ids)
@@ -3473,3 +3569,16 @@ def export_document_analysis(request, pk):
         return response
 
     return JsonResponse({"error": "Invalid format. Use 'pdf' or 'docx'."}, status=400)
+
+
+@login_required
+@author_required
+@require_http_methods(["GET", "POST"])
+def create_project(request):
+    form = ProcessForm(request.POST or None, user=request.user)
+    if request.method == "POST" and form.is_valid():
+        project = form.save()
+        log_audit(request.user, AuditLog.ActionType.CREATE, project, f"Created project '{project.name}'")
+        messages.success(request, "Project created. Add records, source documents or a spatial boundary to begin.")
+        return redirect("project_detail", pk=project.pk)
+    return render(request, "core/project_form.html", {"form": form}, status=400 if request.method == "POST" else 200)

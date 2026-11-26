@@ -9,6 +9,9 @@ env = environ.Env()
 if env.bool("DJANGO_READ_ENV", default=True):
     environ.Env.read_env(os.path.join(BASE_DIR, ".env"))
 
+# Identify the app origin to external map services without exposing record URLs.
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
 
@@ -56,6 +59,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "core.workspace.workspace_context",
             ],
         },
     },
@@ -91,7 +95,7 @@ LOGIN_URL = "/auth/login/"
 LOGIN_REDIRECT_URL = "/"
 LOGOUT_REDIRECT_URL = "/auth/login/"
 
-STATIC_URL = "static/img/"
+STATIC_URL = "/static/"
 STATIC_ROOT = os.path.join(BASE_DIR, "staticfiles")
 STATICFILES_DIRS = [BASE_DIR / "static"] if (BASE_DIR / "static").is_dir() else []
 

@@ -371,38 +371,6 @@ class CreateProspectTests(_ViewTestBase):
         self.assertEqual(ctx["initial_zoom"], 4)
         self.assertEqual(ctx["initial_area_geojson"], "null")
 
-    @patch("core.views.render", return_value=MagicMock())
-    @patch("core.views.ProspectForm")
-    @patch("core.views.Process")
-    def test_get_with_project_param_prefills_initial_process(
-        self, mock_process, mock_form_cls, _mock_render
-    ):
-        target_process = MagicMock(name="proc-7")
-        mock_process.objects.get.return_value = target_process
-        mock_form_cls.return_value = MagicMock()
-
-        views.create_prospect(self._authed_request("get", path="/?project=7"))
-
-        # Form was constructed with initial_process=target_process.
-        _, kwargs = mock_form_cls.call_args
-        self.assertIs(kwargs["initial_process"], target_process)
-
-    @patch("core.views.render", return_value=MagicMock())
-    @patch("core.views.ProspectForm")
-    @patch("core.views.Process")
-    def test_get_with_invalid_project_id_silently_falls_back(
-        self, mock_process, mock_form_cls, _render
-    ):
-        mock_process.DoesNotExist = type("DoesNotExist", (Exception,), {})
-        mock_process.objects.get.side_effect = mock_process.DoesNotExist
-        mock_form_cls.return_value = MagicMock()
-
-        # Should not raise.
-        views.create_prospect(self._authed_request("get", path="/?project=999"))
-
-        _, kwargs = mock_form_cls.call_args
-        self.assertIsNone(kwargs["initial_process"])
-
     @patch("core.views.log_audit")
     @patch("core.views.redirect", return_value=MagicMock())
     @patch("django.contrib.gis.geos.Point")

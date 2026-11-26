@@ -1,15 +1,17 @@
 {% extends "base.html" %}
+{% load workspace_tags %}
 {% load static %}
 
 {% block head_extra %}
-<link href="https://unpkg.com/maplibre-gl@5.5.0/dist/maplibre-gl.css" rel="stylesheet" />
-<script src="https://unpkg.com/maplibre-gl@5.5.0/dist/maplibre-gl.js"></script>
+<link href="{% static 'vendor/maplibre-gl.css' %}" rel="stylesheet" />
+<script src="{% static 'vendor/maplibre-gl.js' %}"></script>
 {% endblock %}
 
+{% block title %}Survey detail — MINDS{% endblock %}
 {% block content %}
 
 <div class="mb-4 text-sm text-gray-600 dark:text-gray-400">
-  <a href="{% url 'surveys' %}" class="hover:text-cyan-600">Surveys</a>
+  <a href="{% workspace_url 'surveys' %}" class="hover:text-cyan-600">Surveys</a>
   <span class="mx-2">/</span>
   <span class="text-gray-900 dark:text-gray-100">{{ survey.name }}</span>
 </div>
@@ -24,14 +26,14 @@
     <div>
       <p class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">Project</p>
       <p class="font-medium">
-        <a href="{% url 'project_detail' survey.process.pk %}" class="text-cyan-600 dark:text-cyan-400 hover:underline">{{ survey.process.name }}</a>
+        <a href="{% workspace_url 'project_detail' survey.process.pk %}" class="text-cyan-600 dark:text-cyan-400 hover:underline">{{ survey.process.name }}</a>
       </p>
     </div>
     {% if survey.prospect %}
     <div>
       <p class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">Prospect</p>
       <p class="font-medium">
-        <a href="{% url 'prospect_detail' survey.prospect.pk %}" class="text-cyan-600 dark:text-cyan-400 hover:underline">{{ survey.prospect.name }}</a>
+        <a href="{% workspace_url 'prospect_detail' survey.prospect.pk %}" class="text-cyan-600 dark:text-cyan-400 hover:underline">{{ survey.prospect.name }}</a>
       </p>
     </div>
     {% endif %}
@@ -75,9 +77,9 @@
   {% endif %}
 
   <div class="p-6 bg-gray-50 dark:bg-gray-800 flex gap-3">
-    <a href="{% url 'surveys' %}" class="text-cyan-600 dark:text-cyan-400 hover:underline text-sm">← Back to Surveys</a>
+    <a href="{% workspace_url 'surveys' %}" class="text-cyan-600 dark:text-cyan-400 hover:underline text-sm">← Back to Surveys</a>
     {% if survey.prospect %}
-    <a href="{% url 'prospect_detail' survey.prospect.pk %}" class="text-cyan-600 dark:text-cyan-400 hover:underline text-sm">View Prospect</a>
+    <a href="{% workspace_url 'prospect_detail' survey.prospect.pk %}" class="text-cyan-600 dark:text-cyan-400 hover:underline text-sm">View Prospect</a>
     {% endif %}
   </div>
 </div>

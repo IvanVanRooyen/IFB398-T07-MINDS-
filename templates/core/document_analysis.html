@@ -1,9 +1,11 @@
 {% extends "base.html" %}
+{% load workspace_tags %}
+{% block title %}Document analysis — MINDS{% endblock %}
 {% block content %}
 {% load static %}
 
     <div class="mb-6">
-      <h1 class="text-3xl font-bold">🔍 Document Analysis</h1>
+      <h1 class="text-3xl font-bold"> Document Analysis</h1>
       <p class="text-gray-600 dark:text-gray-400 mt-2">Extract key insights, commodity information, and findings from documents</p>
     </div>
 
@@ -11,7 +13,7 @@
     <div class="bg-white dark:bg-gray-900 rounded-xl shadow-lg p-6 mb-8">
       <div class="flex items-center gap-3 mb-4">
         <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center text-2xl">
-          🔍
+
         </div>
         <div>
           <h2 class="text-xl font-semibold">Document Analysis</h2>
@@ -45,12 +47,12 @@
               </div>
               <div class="flex gap-2 flex-shrink-0">
                 {% if doc.file %}
-                  <a href="{% url 'download_document' doc.pk %}" target="_blank"
+                  <a href="{% workspace_url 'download_document' doc.pk %}" target="_blank"
                      class="px-3 py-1 text-cyan-600 dark:text-cyan-400 hover:underline text-sm">
                     View
                   </a>
                 {% endif %}
-                <form method="post" action="{% url 'analyze_document' doc.id %}">
+                <form method="post" action="{% workspace_url 'analyze_document' doc.id %}">
                   {% csrf_token %}
                   <button
                     type="submit"
@@ -66,9 +68,9 @@
       {% else %}
         <div class="p-8 text-center text-gray-500 dark:text-gray-400">
           <p>No documents available for analysis.</p>
-          <a href="{% url 'upload' %}" class="mt-3 inline-block text-sm text-cyan-600 dark:text-cyan-400 hover:underline">
+          {% if workspace.can_upload %}<a href="{% workspace_url 'upload' %}" class="mt-3 inline-block text-sm text-cyan-600 dark:text-cyan-400 hover:underline">
             Upload a document
-          </a>
+          </a>{% endif %}
         </div>
       {% endif %}
     </div>

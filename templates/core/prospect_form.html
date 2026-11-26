@@ -1,19 +1,21 @@
 {% extends "base.html" %}
+{% load workspace_tags %}
 {% load static %}
 
 {% block head_extra %}
-<link href="https://unpkg.com/maplibre-gl@5.5.0/dist/maplibre-gl.css" rel="stylesheet" />
-<script src="https://unpkg.com/maplibre-gl@5.5.0/dist/maplibre-gl.js"></script>
+<link href="{% static 'vendor/maplibre-gl.css' %}" rel="stylesheet" />
+<script src="{% static 'vendor/maplibre-gl.js' %}"></script>
 {% endblock %}
 
+{% block title %}Prospect form — MINDS{% endblock %}
 {% block content %}
 
 <!-- Breadcrumb -->
 <div class="mb-4 text-sm text-gray-600 dark:text-gray-400">
-  <a href="{% url 'prospects' %}" class="hover:text-cyan-600 dark:hover:text-cyan-400">Prospects</a>
+  <a href="{% workspace_url 'prospects' %}" class="hover:text-cyan-600 dark:hover:text-cyan-400">Prospects</a>
   <span class="mx-2">/</span>
   {% if editing %}
-    <a href="{% url 'prospect_detail' prospect.pk %}" class="hover:text-cyan-600 dark:hover:text-cyan-400">{{ prospect.name }}</a>
+    <a href="{% workspace_url 'prospect_detail' prospect.pk %}" class="hover:text-cyan-600 dark:hover:text-cyan-400">{{ prospect.name }}</a>
     <span class="mx-2">/</span>
     <span class="text-gray-900 dark:text-gray-100">Edit</span>
   {% else %}
@@ -108,11 +110,9 @@
             No location selected
           {% endif %}
         </p>
-        {{ form.latitude }}
-        {{ form.longitude }}
-        {% for error in form.latitude.errors %}
-          <p class="text-red-600 dark:text-red-400 text-sm mt-1">{{ error }}</p>
-        {% endfor %}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4"><div><label for="id_latitude">Latitude (−90 to 90)</label>{{ form.latitude }}{{ form.latitude.errors }}</div><div><label for="id_longitude">Longitude (−180 to 180)</label>{{ form.longitude }}{{ form.longitude.errors }}</div></div>
+        <p class="text-sm mt-3 muted">Enter coordinates directly or click the map. Direct entry works when the map is unavailable.</p>
+
       </div>
 
       <!-- Optional area boundary -->
@@ -162,11 +162,11 @@
           Save Prospect
         </button>
         {% if editing %}
-          <a href="{% url 'prospect_detail' prospect.pk %}" class="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300">
+          <a href="{% workspace_url 'prospect_detail' prospect.pk %}" class="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300">
             Cancel
           </a>
         {% else %}
-          <a href="{% url 'prospects' %}" class="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300">
+          <a href="{% workspace_url 'prospects' %}" class="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300">
             Cancel
           </a>
         {% endif %}

@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% load workspace_tags %}
+{% block title %}Report history — MINDS{% endblock %}
 {% block content %}
 <div class="p-6">
   <h1 class="text-xl font-bold mb-4">Report History</h1>
@@ -16,7 +18,7 @@
           <span class="text-sm text-gray-400 dark:text-gray-500 ml-2">— {{ v.change_summary }}</span>
           {% endif %}
         </div>
-        <a href="{% url 'report_version_detail' v.id %}" class="text-cyan-600 dark:text-cyan-400 text-sm hover:underline">View</a>
+        <a href="{% workspace_url 'report_version_detail' v.id %}" class="text-cyan-600 dark:text-cyan-400 text-sm hover:underline">View</a>
       </li>
       {% endfor %}
     </ul>

@@ -1,16 +1,18 @@
 {% extends "base.html" %}
+{% load workspace_tags %}
+{% block title %}Approval workflows list — MINDS{% endblock %}
 {% block content %}
 
 <div class="mb-6 flex items-center justify-between">
   <div>
     <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">Approval Workflows</h1>
-    <p class="text-gray-500 dark:text-gray-400 mt-1 text-sm">JORC and VALMIN compliance review queue</p>
+    <p class="text-gray-500 dark:text-gray-400 mt-1 text-sm">Technical review of submitted report versions and supporting evidence</p>
   </div>
-  <a href="{% url 'all_reports_history' %}" class="text-sm text-cyan-600 dark:text-cyan-400 hover:underline">View all reports</a>
+  <a href="{% workspace_url 'all_reports_history' %}" class="text-sm text-cyan-600 dark:text-cyan-400 hover:underline">View all reports</a>
 </div>
 
 <!-- Filters -->
-<form method="get" class="bg-white dark:bg-gray-900 rounded-xl shadow p-4 mb-6 flex flex-wrap gap-3 items-end">
+<form method="get" class="bg-white dark:bg-gray-900 rounded-xl shadow p-4 mb-6 flex flex-wrap gap-3 items-end">{% if workspace.project %}<input type="hidden" name="project" value="{{ workspace.project.pk }}">{% endif %}
   <div>
     <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Status</label>
     <select name="status" class="border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 bg-white dark:bg-gray-700 dark:text-gray-100 dark:placeholder-gray-400">
@@ -30,13 +32,13 @@
     </select>
   </div>
   <button type="submit" class="px-4 py-2 text-sm bg-cyan-600 text-white rounded-lg hover:bg-cyan-700">Filter</button>
-  <a href="{% url 'approval_workflows_list' %}" class="px-4 py-2 text-sm bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600">Clear</a>
+  <a href="{% workspace_url 'approval_workflows_list' %}" class="px-4 py-2 text-sm bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600">Clear</a>
 </form>
 
 <!-- Table -->
 {% if page_obj.object_list %}
 <div class="bg-white dark:bg-gray-900 rounded-xl shadow overflow-hidden">
-  <table class="w-full text-sm">
+  <div class="table-scroll" role="region" aria-label="Records table" tabindex="0"><table class="w-full text-sm">
     <thead class="bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
       <tr>
         <th class="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-400">Report</th>
@@ -83,7 +85,7 @@
         </td>
         <td class="px-4 py-3 text-right">
           {% if wf.report %}
-            <a href="{% url 'saved_report_editor' wf.report.pk %}"
+            <a href="{% workspace_url 'saved_report_editor' wf.report.pk %}"
                class="text-xs text-cyan-600 dark:text-cyan-400 hover:underline font-medium">Open Report</a>
           {% endif %}
         </td>
@@ -98,19 +100,19 @@
       {% endif %}
       {% endfor %}
     </tbody>
-  </table>
+  </table></div>
 </div>
 
 <!-- Pagination -->
 {% if page_obj.has_other_pages %}
 <div class="mt-4 flex justify-center gap-2 text-sm">
   {% if page_obj.has_previous %}
-    <a href="?page={{ page_obj.previous_page_number }}&status={{ current_status }}&workflow_type={{ current_workflow_type }}"
+    <a href="{% query_url page=page_obj.previous_page_number %}&status={{ current_status }}&workflow_type={{ current_workflow_type }}"
        class="px-3 py-1 bg-white dark:bg-gray-900 border dark:border-gray-700 rounded hover:bg-gray-50 dark:hover:bg-gray-800">Previous</a>
   {% endif %}
   <span class="px-3 py-1 text-gray-500 dark:text-gray-400">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
   {% if page_obj.has_next %}
-    <a href="?page={{ page_obj.next_page_number }}&status={{ current_status }}&workflow_type={{ current_workflow_type }}"
+    <a href="{% query_url page=page_obj.next_page_number %}&status={{ current_status }}&workflow_type={{ current_workflow_type }}"
        class="px-3 py-1 bg-white dark:bg-gray-900 border dark:border-gray-700 rounded hover:bg-gray-50 dark:hover:bg-gray-800">Next</a>
   {% endif %}
 </div>

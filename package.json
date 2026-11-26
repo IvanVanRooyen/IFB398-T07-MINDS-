@@ -1,0 +1,8 @@
+{
+  "name": "minds-workspace-assets",
+  "private": true,
+  "scripts": {
+    "build:css": "tailwindcss -i assets/workspace.css -o static/app/tailwind.css --minify"
+  },
+  "devDependencies": { "tailwindcss": "3.4.17" }
+}

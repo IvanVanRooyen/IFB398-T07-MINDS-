@@ -1,6 +1,8 @@
 {% extends "base.html" %}
+{% load workspace_tags %}
 {% load static %}
 {% block main_extra_class %} flex gap-6{% endblock %}
+{% block title %}Report version detail — MINDS{% endblock %}
 {% block content %}
 
     <!-- Version sidebar -->
@@ -10,7 +12,7 @@
         <ul class="space-y-1">
           {% for v in all_versions %}
           <li>
-            <a href="{% url 'report_version_detail' v.id %}"
+            <a href="{% workspace_url 'report_version_detail' v.id %}"
                class="block px-3 py-2 rounded-lg text-sm {% if v.id == report.id %}bg-cyan-100 dark:bg-cyan-900/40 text-cyan-700 dark:text-cyan-400 font-semibold{% else %}hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-400{% endif %}">
               <span>v{{ v.version_number }}</span>
               <span class="block text-xs text-gray-400 dark:text-gray-500 mt-0.5">{{ v.created_at|date:"M d, Y" }}</span>
@@ -23,12 +25,12 @@
 
       <!-- Actions -->
       <div class="mt-4 space-y-2">
-        <a href="{% url 'saved_report_editor' report.id %}"
+        <a href="{% workspace_url 'saved_report_editor' report.id %}"
            class="block text-center px-4 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 text-sm">
           Edit this version
         </a>
         {% if report.process %}
-        <a href="{% url 'report_history' report.process.id %}"
+        <a href="{% workspace_url 'report_history' report.process.id %}"
            class="block text-center px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 text-sm">
           ← All Reports
         </a>

@@ -282,41 +282,6 @@ class HomeViewTests(_ViewTestBase):
 
 
 class DashboardViewTests(_ViewTestBase):
-    @patch("core.views.render")
-    @patch("core.views.Document")
-    @patch("core.views.Process")
-    @patch("core.views._get_model")
-    @patch("core.views._org_qs_filter", return_value=Q())
-    def test_metrics_present_when_all_optional_models_exist(
-        self, _mock_filter, mock_get_model, mock_process, mock_document, mock_render
-    ):
-        # Distinct mock per optional model, each with its own count.
-        prospect = MagicMock()
-        prospect.objects = self._chainable_qs(list(range(3)))
-        drill = MagicMock()
-        drill.objects = self._chainable_qs(list(range(4)))
-        ten = MagicMock()
-        ten.objects = self._chainable_qs(list(range(5)))
-        mock_get_model.side_effect = lambda app, name: {
-            "Prospect": prospect,
-            "Drillhole": drill,
-            "Tenement": ten,
-        }[name]
-
-        mock_process.objects = self._chainable_qs(list(range(11)))
-        mock_document.objects = self._chainable_qs(list(range(2)))
-        mock_render.return_value = MagicMock()
-
-        views.dashboard(self._authed_get())
-
-        ctx = mock_render.call_args[0][2]
-        self.assertEqual(ctx["metrics"]["project_count"], 11)
-        self.assertEqual(ctx["metrics"]["document_count"], 2)
-        self.assertEqual(ctx["metrics"]["prospect_count"], 3)
-        self.assertEqual(ctx["metrics"]["drillhole_count"], 4)
-        self.assertEqual(ctx["metrics"]["tenement_count"], 5)
-        self.assertEqual(mock_render.call_args[0][1], "core/dashboard.html")
-
     @patch("core.views.render", return_value=MagicMock())
     @patch("core.views.Document")
     @patch("core.views.Process")

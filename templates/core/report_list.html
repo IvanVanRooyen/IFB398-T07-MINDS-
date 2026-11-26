@@ -1,12 +1,15 @@
 {% extends "base.html" %}
+{% load workspace_tags %}
 {% block main_extra_class %} min-w-0{% endblock %}
+{% block title %}Report list — MINDS{% endblock %}
 {% block content %}
 
 <div class="max-w-7xl mx-auto w-full">
 
       <!-- Header -->
       <div class="mb-8">
-        <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100">Generate Report</h1>
+<a href="{% workspace_url 'report_list' %}" class="text-sm underline">Back to reports</a>
+        <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100">Prepare report</h1>
         <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
           Create reports from saved evidence, with optional AI drafting.
         </p>
@@ -14,7 +17,7 @@
 
       {% if composition_form.errors %}
       <div role="alert" class="mb-6 p-4 border border-red-300 rounded-lg text-red-800 dark:text-red-200">
-        <p class="font-semibold">Could not generate this report</p>
+        <p class="font-semibold">Check the report setup</p>
         <ul class="list-disc pl-5">
           {% for error in composition_form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
           {% for field in composition_form %}{% for error in field.errors %}<li>{{ field.label }}: {{ error }}</li>{% endfor %}{% endfor %}
@@ -23,7 +26,7 @@
       {% endif %}
       <p id="composition-status" role="status" aria-live="polite" class="mb-4 text-sm"></p>
       <noscript><p class="mb-4">Choose only files from the selected project. Filtering and selection summaries require JavaScript.</p></noscript>
-      {% include "core/partials/generation_jobs.html" %}
+      <details class="panel mb-5" {% if request.GET.job or request.GET.jobs_page %}open{% endif %}><summary class="panel-heading">Generation status and history{% if generation_jobs %} · {{ jobs_page.paginator.count }} request{{ jobs_page.paginator.count|pluralize }}{% endif %}</summary><div class="panel-body">{% include "core/partials/generation_jobs.html" %}</div></details>
       <!-- Main Grid -->
       <div class="grid grid-cols-1 xl:grid-cols-3 gap-8">
 
@@ -99,7 +102,7 @@
           <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
             <div class="flex items-center justify-between mb-4">
               <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">Select Files from Database</h2>
-              <a href="{% url 'documents' %}" class="text-sm font-medium text-cyan-600 dark:text-cyan-400 hover:text-cyan-700">Browse All Files</a>
+              <a href="{% workspace_url 'documents' %}" class="text-sm font-medium text-cyan-600 dark:text-cyan-400 hover:text-cyan-700">Browse All Files</a>
             </div>
 
             <label for="source-mode" class="block text-sm font-medium mb-1">Evidence selection</label>
@@ -183,12 +186,12 @@
             </div>
 
             <div class="mt-6 flex justify-end">
-              <form id="generate-form" method="POST" action="{% url 'generate_report' %}">
+              <form id="generate-form" method="POST" action="{% workspace_url 'generate_report' %}">
                 {% csrf_token %}
                 <input type="hidden" name="composer_version" value="1">
                 <input type="hidden" id="generation-request-id" name="request_id" value="{{ generation_request_id }}">
                 <button type="submit" class="inline-flex items-center rounded-lg bg-cyan-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-cyan-700 disabled:opacity-50">
-                  Generate Report
+                  Prepare report
                 </button>
               </form>
             </div>
@@ -228,11 +231,11 @@
           <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
             <div class="flex items-center justify-between mb-3">
               <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Recent Reports</h2>
-              <a href="{% url 'all_reports_history' %}" class="text-xs text-cyan-600 dark:text-cyan-400 hover:underline">View all →</a>
+              <a href="{% workspace_url 'all_reports_history' %}" class="text-xs text-cyan-600 dark:text-cyan-400 hover:underline">View all →</a>
             </div>
 
             <!-- Report search -->
-            <form method="get" action="" class="mb-3">
+            <form method="get" action="" class="mb-3">{% if workspace.project %}<input type="hidden" name="project" value="{{ workspace.project.pk }}">{% endif %}
               <div class="flex gap-2">
                 <input
                   type="text"
@@ -249,14 +252,14 @@
               {% if q %}
               <div class="mt-1 flex items-center gap-2">
                 <span class="text-xs text-gray-500 dark:text-gray-400">Results for "{{ q }}"</span>
-                <a href="{% url 'report_list' %}" class="text-xs text-cyan-600 dark:text-cyan-400 hover:underline">Clear</a>
+                <a href="{% workspace_url 'report_list' %}" class="text-xs text-cyan-600 dark:text-cyan-400 hover:underline">Clear</a>
               </div>
               {% endif %}
             </form>
 
             <div class="space-y-2">
               {% for report in recent_reports %}
-              <a href="{% url 'saved_report_editor' report.id %}"
+              <a href="{% workspace_url 'saved_report_editor' report.id %}"
                  class="block p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 border border-gray-200 dark:border-gray-700">
                 <p class="text-sm font-medium text-gray-800 dark:text-gray-200 truncate">{{ report.title }}</p>
                 <p class="text-xs text-gray-500 dark:text-gray-400">{{ report.created_at|date:"d M Y" }}{% if report.process %} &mdash; {{ report.process.name }}{% endif %}</p>

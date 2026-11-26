@@ -1,38 +1,40 @@
 {% extends "base.html" %}
+{% load workspace_tags %}
+{% block title %}Documents — MINDS{% endblock %}
 {% block content %}
 {% load static %}
 
     <!-- Header -->
     <div class="mb-6 flex items-center justify-between">
       <h1 class="text-3xl font-bold">Document Library</h1>
-      <a href="{% url 'upload' %}" class="bg-cyan-600 hover:bg-cyan-700 text-white font-semibold px-6 py-2 rounded-lg">
+      {% if workspace.can_upload %}<a href="{% workspace_url 'upload' %}" class="bg-cyan-600 hover:bg-cyan-700 text-white font-semibold px-6 py-2 rounded-lg">
         + Upload Document
-      </a>
+      </a>{% endif %}
     </div>
 
     <!-- Search Bar -->
     <div class="mb-6">
       <!-- ── Search panel ─────────────────────────────────────────────────── -->
-      <form method="get" action="{% url 'documents' %}" class="bg-white dark:bg-gray-900 rounded-xl shadow p-5 mb-6">
+      <form method="get" action="{% workspace_url 'documents' %}" class="bg-white dark:bg-gray-900 rounded-xl shadow p-5 mb-6">{% if workspace.project %}<input type="hidden" name="project" value="{{ workspace.project.pk }}">{% endif %}
 
         <!-- Row 1: keyword (full width) -->
         <div class="mb-4">
-          <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-1">Keyword</label>
+          <label for="{{ form.q.id_for_label }}" class="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-1">Keyword</label>
           {{ form.q }}
         </div>
 
         <!-- Row 2: project | date from | date to -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
           <div>
-            <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-1">Project</label>
+            <label for="{{ form.process.id_for_label }}" class="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-1">Project</label>
             {{ form.process }}
           </div>
           <div>
-            <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-1">Date from</label>
+            <label for="{{ form.date_from.id_for_label }}" class="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-1">Date from</label>
             {{ form.date_from }}
           </div>
           <div>
-            <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-1">Date to</label>
+            <label for="{{ form.date_to.id_for_label }}" class="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-1">Date to</label>
             {{ form.date_to }}
           </div>
         </div>
@@ -40,15 +42,15 @@
         <!-- Row 3: doc type | confidentiality | tag -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5">
           <div>
-            <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-1">Document type</label>
+            <label for="{{ form.doc_type.id_for_label }}" class="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-1">Document type</label>
             {{ form.doc_type }}
           </div>
           <div>
-            <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-1">Confidentiality</label>
+            <label for="{{ form.confidentiality.id_for_label }}" class="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-1">Confidentiality</label>
             {{ form.confidentiality }}
           </div>
           <div>
-            <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-1">Tag</label>
+            <label for="{{ form.tag.id_for_label }}" class="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-1">Tag</label>
             {{ form.tag }}
           </div>
         </div>
@@ -56,19 +58,19 @@
         <!-- Row 4: tenement | commodity | author | reporting stage -->
         <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-5">
           <div>
-            <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-1">Tenement</label>
+            <label for="{{ form.tenement.id_for_label }}" class="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-1">Tenement</label>
             {{ form.tenement }}
           </div>
           <div>
-            <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-1">Commodity</label>
+            <label for="{{ form.commodity.id_for_label }}" class="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-1">Commodity</label>
             {{ form.commodity }}
           </div>
           <div>
-            <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-1">Author</label>
+            <label for="{{ form.author_name.id_for_label }}" class="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-1">Author</label>
             {{ form.author_name }}
           </div>
           <div>
-            <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-1">Reporting Stage</label>
+            <label for="{{ form.reporting_stage.id_for_label }}" class="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-1">Reporting Stage</label>
             {{ form.reporting_stage }}
           </div>
         </div>
@@ -81,11 +83,11 @@
         <!-- Actions -->
         <div class="flex items-center gap-3">
           <button type="submit" class="px-6 py-2 bg-cyan-600 text-white font-semibold rounded-lg hover:bg-cyan-700">
-            🔍 Search
+             Search
           </button>
           {% if filters_active %}
-            <a href="{% url 'documents' %}" class="px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 text-sm">
-              ✕ Clear
+            <a href="{% workspace_url 'documents' %}" class="px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 text-sm">
+               Clear
             </a>
             <span class="text-sm text-gray-400 dark:text-gray-500">{{ total }} result{{ total|pluralize }}</span>
           {% endif %}
@@ -109,19 +111,19 @@
             </div>
 
             <div class="text-sm text-gray-600 dark:text-gray-400 mb-4">
-              <p>📅 {{ doc.timestamp|date:"M d, Y"|default:"No date" }}</p>
+              <p> {{ doc.timestamp|date:"M d, Y"|default:"No date" }}</p>
               {% if doc.process %}
-                <p>📁 {{ doc.process.name }}</p>
+                <p> {{ doc.process.name }}</p>
               {% endif %}
             </div>
 
             <div class="flex gap-2">
               {% if doc.file %}
-                <a href="{% url 'download_document' doc.id %}" target="_blank" class="flex-1 text-center px-4 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 text-sm">
+                <a href="{% workspace_url 'download_document' doc.id %}" target="_blank" class="flex-1 text-center px-4 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 text-sm">
                   View File
                 </a>
               {% endif %}
-              <a href="{% url 'document_detail' doc.id %}" class="px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 text-sm">
+              <a href="{% workspace_url 'document_detail' doc.id %}" class="px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 text-sm">
                 Details
               </a>
             </div>
@@ -133,7 +135,7 @@
       {% if page.has_other_pages %}
         <div class="mt-8 flex justify-center gap-2">
           {% if page.has_previous %}
-            <a href="?page={{ page.previous_page_number }}{% if q %}&q={{ q }}{% endif %}" class="px-4 py-2 border dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800">
+            <a href="{% query_url page=page.previous_page_number %}{% if q %}&q={{ q }}{% endif %}" class="px-4 py-2 border dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800">
               Previous
             </a>
           {% endif %}
@@ -143,7 +145,7 @@
           </span>
 
           {% if page.has_next %}
-            <a href="?page={{ page.next_page_number }}{% if q %}&q={{ q }}{% endif %}" class="px-4 py-2 border dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800">
+            <a href="{% query_url page=page.next_page_number %}{% if q %}&q={{ q }}{% endif %}" class="px-4 py-2 border dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800">
               Next
             </a>
           {% endif %}
@@ -155,9 +157,9 @@
         <p class="text-gray-500 dark:text-gray-400 text-lg mb-4">No documents found</p>
         {% if q %}
           <p class="text-gray-400 dark:text-gray-500 mb-4">Try a different search term</p>
-          <a href="{% url 'documents' %}" class="text-cyan-600 dark:text-cyan-400 hover:underline">Clear search</a>
+          <a href="{% workspace_url 'documents' %}" class="text-cyan-600 dark:text-cyan-400 hover:underline">Clear search</a>
         {% else %}
-          <a href="{% url 'upload' %}" class="text-cyan-600 dark:text-cyan-400 hover:underline">Upload your first document</a>
+          {% if workspace.can_upload %}<a href="{% workspace_url 'upload' %}" class="text-cyan-600 dark:text-cyan-400 hover:underline">Upload your first document</a>{% endif %}
         {% endif %}
       </div>
     {% endif %}

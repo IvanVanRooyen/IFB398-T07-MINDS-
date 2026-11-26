@@ -6,11 +6,11 @@ The supported local Compose profile, checked-in test settings, synthetic seed/re
 
 Python/application/service images are pinned, local infrastructure ports are private and model access is optional. The legacy full storage/telemetry stack and production configuration remain outside this verified profile.
 
-## 2. Complete the investigation workflow
+## 2. Connected workspace — implemented, private review available
 
-Review project → map → prospect → linked evidence → report as one interaction. Address navigation, missing static assets, accessible geometry editing, mobile tables/filters, loading/empty/error states and consistent terminology.
+The lighter Meridian workspace connects project → map → prospect → linked evidence → report, with role-aware left navigation, shared project scope, locally packaged assets, mobile tables/forms and manual drafting. The isolated acceptance pass covers native authoring, import/upload, worker processing, fixed-revision review and exports. The current suite passes 622 tests; browser evidence covers 66 route/viewport combinations.
 
-Acceptance: a new user can complete the scenario with supplied data; keyboard, mobile, failure-recovery and access checks cover the whole path. Produce new screenshots from that verified interface for the repository overview.
+The private preview is ready for owner feedback. Next: use that feedback to refine workflows and select representative screenshots for the repository overview. Broad assistive-technology/cross-browser validation and real-model quality remain separate from this acceptance pass.
 
 ## 3. Strengthen spatial and domain integrity
 

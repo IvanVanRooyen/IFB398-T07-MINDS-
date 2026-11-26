@@ -49,13 +49,6 @@ class AiInsightsTests(_ViewTestBase):
             self.assertIn(key, ctx)
 
 
-class MapViewTests(_ViewTestBase):
-    @patch("core.views.render", return_value=MagicMock())
-    def test_renders_map_template(self, mock_render):
-        views.map_view(self._authed_request("get"))
-        self.assertEqual(mock_render.call_args[0][1], "core/map.html")
-
-
 class HealthcheckTests(_ViewTestBase):
     def test_returns_json_ok(self):
         request = self.factory.get("/health/")

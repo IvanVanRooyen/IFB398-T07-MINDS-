@@ -1,0 +1,17 @@
+# Layer over compose.dev.yml for a private, Access-protected temporary preview.
+x-preview-env: &preview-env
+  DJANGO_SETTINGS_MODULE: config.preview_settings
+  PREVIEW_HOSTNAME: ${PREVIEW_HOSTNAME:?Set the confirmed preview hostname in .env}
+
+services:
+  migrate:
+    environment:
+      <<: *preview-env
+  web:
+    environment:
+      <<: *preview-env
+    # Serve package static files with debug disabled for this temporary preview.
+    command: python manage.py runserver 0.0.0.0:8000 --noreload --insecure
+  report-worker:
+    environment:
+      <<: *preview-env

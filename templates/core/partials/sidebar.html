@@ -1,65 +1,14 @@
-{% load static %}
-<aside class="w-64 bg-white dark:bg-gray-900 shadow-md hidden md:flex flex-col shrink-0 border-r border-gray-200 dark:border-gray-700">
-  <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-700 flex items-center gap-3">
-    <img src="{% static 'img/logo.png' %}" alt="OreFox" class="h-14 w-14 object-contain translate-y-2.5">
-    <span class="text-xl font-semibold text-cyan-600 dark:text-cyan-400">OreFox KMS</span>
-  </div>
-  <nav class="flex-1 p-4 space-y-2">
-    <a href="{% url 'dashboard' %}"
-       class="flex items-center gap-2 p-3 rounded-lg hover:bg-cyan-50 dark:hover:bg-cyan-900/30 text-gray-800 dark:text-gray-200 font-medium {% if request.resolver_match.url_name == 'dashboard' %}bg-cyan-100 dark:bg-cyan-900/40{% endif %}">
-      🏠 <span>Dashboard</span>
-    </a>
-    <a href="{% url 'projects' %}"
-       class="flex items-center gap-2 p-3 rounded-lg hover:bg-cyan-50 dark:hover:bg-cyan-900/30 text-gray-800 dark:text-gray-200 font-medium {% if request.resolver_match.url_name == 'projects' or request.resolver_match.url_name == 'project_detail' %}bg-cyan-100 dark:bg-cyan-900/40{% endif %}">
-      📁 <span>Projects</span>
-    </a>
-    <a href="{% url 'documents' %}"
-       class="flex items-center gap-2 p-3 rounded-lg hover:bg-cyan-50 dark:hover:bg-cyan-900/30 text-gray-800 dark:text-gray-200 font-medium {% if request.resolver_match.url_name == 'documents' or request.resolver_match.url_name == 'document_detail' %}bg-cyan-100 dark:bg-cyan-900/40{% endif %}">
-      📄 <span>Documents</span>
-    </a>
-    <a href="{% url 'prospects' %}"
-       class="flex items-center gap-2 p-3 rounded-lg hover:bg-cyan-50 dark:hover:bg-cyan-900/30 text-gray-800 dark:text-gray-200 font-medium {% if request.resolver_match.url_name == 'prospects' or request.resolver_match.url_name == 'prospect_detail' %}bg-cyan-100 dark:bg-cyan-900/40{% endif %}">
-      💎 <span>Prospects</span>
-    </a>
-    <a href="{% url 'drillholes' %}"
-       class="flex items-center gap-2 p-3 rounded-lg hover:bg-cyan-50 dark:hover:bg-cyan-900/30 text-gray-800 dark:text-gray-200 font-medium {% if 'drillhole' in request.resolver_match.url_name %}bg-cyan-100 dark:bg-cyan-900/40{% endif %}">
-      🧱 <span>Drillholes</span>
-    </a>
-    <a href="{% url 'ai_insights' %}"
-       class="flex items-center gap-2 p-3 rounded-lg hover:bg-cyan-50 dark:hover:bg-cyan-900/30 text-gray-800 dark:text-gray-200 font-medium {% if request.resolver_match.url_name == 'ai_insights' or 'report' in request.resolver_match.url_name %}bg-cyan-100 dark:bg-cyan-900/40{% endif %}">
-      📊 <span>Reporting</span>
-    </a>
-    <a href="{% url 'document_analysis_page' %}"
-       class="flex items-center gap-2 p-3 rounded-lg hover:bg-cyan-50 dark:hover:bg-cyan-900/30 text-gray-800 dark:text-gray-200 font-medium {% if 'analysis' in request.resolver_match.url_name %}bg-cyan-100 dark:bg-cyan-900/40{% endif %}">
-      🔍 <span>Document Analysis</span>
-    </a>
-    <a href="{% url 'map_view' %}"
-       class="flex items-center gap-2 p-3 rounded-lg hover:bg-cyan-50 dark:hover:bg-cyan-900/30 text-gray-800 dark:text-gray-200 font-medium {% if request.resolver_match.url_name == 'map_view' %}bg-cyan-100 dark:bg-cyan-900/40{% endif %}">
-      🗺️ <span>Map</span>
-    </a>
-    {% if request.user.profile.role in 'ADMIN,DATA_MANAGER,OPERATIONS_MANAGER' or request.user.is_superuser or request.user.profile.can_approve_jorc or request.user.profile.can_approve_valmin %}
-    <a href="{% url 'approval_workflows_list' %}"
-       class="flex items-center gap-2 p-3 rounded-lg hover:bg-cyan-50 dark:hover:bg-cyan-900/30 text-gray-800 dark:text-gray-200 font-medium {% if request.resolver_match.url_name == 'approval_workflows_list' %}bg-cyan-100 dark:bg-cyan-900/40{% endif %}">
-      ✅ <span>Approvals</span>
-    </a>
-    {% endif %}
-    {% if request.user.is_superuser or request.user.profile.role in 'ADMIN,DATA_MANAGER,OPS_MANAGER' %}
-    <a href="{% url 'audit_log' %}"
-       class="flex items-center gap-2 p-3 rounded-lg hover:bg-cyan-50 dark:hover:bg-cyan-900/30 text-gray-800 dark:text-gray-200 font-medium {% if request.resolver_match.url_name == 'audit_log' %}bg-cyan-100 dark:bg-cyan-900/40{% endif %}">
-      📋 <span>Audit Log</span>
-    </a>
-    {% endif %}
-  </nav>
-  <div class="p-4 border-t border-gray-200 dark:border-gray-700 text-sm text-gray-600 dark:text-gray-400 flex flex-col gap-3">
-    <div>Logged in as <span class="font-medium text-gray-800 dark:text-gray-200">{{ request.user.username }}</span></div>
-    <button onclick="toggleDark()"
-            class="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition">
-      <span class="dark:hidden">🌙 Dark mode</span>
-      <span class="hidden dark:inline">☀️ Light mode</span>
-    </button>
-    <a href="/admin/"
-       class="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-cyan-600 hover:bg-cyan-700 dark:bg-cyan-700 dark:hover:bg-cyan-600 rounded-lg transition">
-      ⚙️ Admin Panel
-    </a>
-  </div>
+<aside class="workspace-sidebar">
+  <a class="workspace-brand" href="{% url 'dashboard' %}"><svg viewBox="0 0 30 32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 27V5l12 13L27 5v22M3 5l12 8L27 5M15 18v10"/></svg>MINDS</a>
+  <p class="brand-description">Exploration knowledge workspace</p>
+  <form method="get" action="{% url workspace.landing %}" class="project-selector" data-scope-form>{% if workspace.project %}<input type="hidden" name="project" value="{{ workspace.project.pk }}">{% endif %}
+    <label for="workspace-project">Working project</label>
+    <div><select id="workspace-project" name="project" title="{{ workspace.project.name|default:'All projects' }}"><option value="">All projects</option>
+      {% for project in workspace.projects %}<option value="{{ project.pk }}" {% if project.pk == workspace.project.pk %}selected{% endif %}>{{ project.name|default:'Unnamed project' }}</option>{% endfor %}
+    </select><button type="submit">View</button></div>
+    <span>{{ workspace.organisation.name|default:'Platform workspace' }}</span>
+  </form>
+  <div class="desktop-navigation">{% include 'core/partials/navigation.html' %}</div>
+  <details class="mobile-navigation"><summary>Workspace menu</summary>{% include 'core/partials/navigation.html' %}<div class="mobile-account"><span>{{ request.user.username }}</span><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Sign out</button></form></div></details>
+  <div class="workspace-account"><span>{{ request.user.username }}</span><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Sign out</button></form></div>
 </aside>

@@ -12,3 +12,5 @@ media
 staticfiles
 artifacts
 *.log
+
+node_modules

@@ -1,9 +1,10 @@
+{% load workspace_tags %}
 <!-- Partial for HTMX out-of-band swap of the linked documents section -->
 <div id="linked-documents" class="bg-white dark:bg-gray-900 rounded-xl shadow max-w-4xl p-6">
   <div class="flex items-center justify-between mb-4">
     <h2 class="text-lg font-semibold">Linked Documents</h2>
     <button
-      hx-get="{% url 'doc_link_picker' %}?content_type={{ content_type_label }}&object_id={{ entity.pk }}"
+      hx-get="{% workspace_url 'doc_link_picker' %}?content_type={{ content_type_label }}&object_id={{ entity.pk }}"
       hx-target="#link-modal-container"
       hx-swap="innerHTML"
       class="px-4 py-2 bg-cyan-600 text-white text-sm rounded-lg hover:bg-cyan-700">
@@ -18,7 +19,7 @@
       {% for link in doc_links %}
       <li class="py-3 flex items-center justify-between">
         <div>
-          <a href="{% url 'document_detail' link.document.pk %}" class="font-medium text-cyan-700 dark:text-cyan-400 hover:underline">
+          <a href="{% workspace_url 'document_detail' link.document.pk %}" class="font-medium text-cyan-700 dark:text-cyan-400 hover:underline">
             {{ link.document.title }}
           </a>
           <span class="ml-2 text-xs text-gray-400 dark:text-gray-500">{{ link.document.doc_type }}</span>
@@ -26,7 +27,7 @@
             Linked {{ link.created_at|date:"M d, Y" }}{% if link.created_by %} by {{ link.created_by.username }}{% endif %}
           </p>
         </div>
-        <form hx-post="{% url 'delete_doc_link' link.pk %}"
+        <form hx-post="{% workspace_url 'delete_doc_link' link.pk %}"
               hx-target="#linked-documents"
               hx-swap="outerHTML"
               method="post"
