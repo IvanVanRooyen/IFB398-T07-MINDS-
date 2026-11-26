@@ -55,7 +55,7 @@
 
       <div id="process-map" class="rounded-lg border border-gray-300 dark:border-gray-600 mb-4" style="height: 420px;"></div>
 
-      <input type="hidden" name="geom_geojson" id="id_geom_geojson" value="">
+      <input type="hidden" name="geom_geojson" id="id_geom_geojson" value="{{ initial_geojson|default:'' }}">
 
       <div class="flex items-center gap-4 mt-4">
         <button type="submit"

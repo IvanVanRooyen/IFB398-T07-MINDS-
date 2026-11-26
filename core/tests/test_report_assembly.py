@@ -104,12 +104,11 @@ class AssemblyTests(TestCase):
         self.assertEqual(snapshot["scope"]["prospect_id"], str(self.f.prospect.pk))
 
     def test_inconsistent_foreign_hole_with_local_prospect_is_excluded(self):
-        Drillhole.objects.create(
-            name="BAD",
-            process=self.f.process,
-            organisation=self.f.other_org,
-            prospect=self.f.prospect,
-        )
+        # Simulate inherited/bulk-written corruption; normal saves now reject it.
+        Drillhole.objects.bulk_create([Drillhole(
+            name="BAD", process=self.f.process,
+            organisation=self.f.other_org, prospect=self.f.prospect,
+        )])
         self.assertNotIn("BAD", json.dumps(self.capture()))
 
     def test_assay_units_bdl_missing_values_and_record_ids_are_preserved(self):
@@ -149,8 +148,9 @@ class AssemblyTests(TestCase):
         )
 
     def test_invalid_coordinates_or_intervals_are_rejected(self):
-        self.hole.collar_location = Point(200, -27, srid=4326)
-        self.hole.save()
+        # Export still defends against legacy/bulk-written invalid geometry.
+        Drillhole.objects.filter(pk=self.hole.pk).update(collar_location=Point(200, -27, srid=4326))
+        self.hole.refresh_from_db()
         with self.assertRaises(ValidationError):
             self.capture()
         self.hole.collar_location = None

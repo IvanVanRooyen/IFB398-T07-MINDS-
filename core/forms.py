@@ -2,10 +2,24 @@ from django import forms
 from django.forms import ModelForm
 
 from .models import Document, Process, Prospect, Sample, Survey, Tenement
+from .spatial import geometry_from_geojson
 from .tagging import TAG_CHOICES
 
 
-class ProcessForm(ModelForm):
+class SpatialModelForm(ModelForm):
+    def _update_errors(self, errors):
+        # Geometry model fields are represented by GeoJSON/coordinate inputs.
+        # Legacy invalid values must produce form feedback, not an unknown-field error.
+        if hasattr(errors, "error_dict"):
+            mapped = {}
+            for name, messages in errors.error_dict.items():
+                target = name if name in self.fields or name == "__all__" else "__all__"
+                mapped.setdefault(target, []).extend(messages)
+            errors = forms.ValidationError(mapped)
+        super()._update_errors(errors)
+
+
+class ProcessForm(SpatialModelForm):
     class Meta:
         model = Process
         fields = ["name", "organisation", "mode", "commodity"]
@@ -228,7 +242,7 @@ class DocumentSearchForm(forms.Form):
         return cleaned
 
 
-class TenementForm(ModelForm):
+class TenementForm(SpatialModelForm):
     geom_geojson = forms.CharField(widget=forms.HiddenInput(), required=False)
 
     class Meta:
@@ -245,6 +259,8 @@ class TenementForm(ModelForm):
 
     def __init__(self, *args, organisation=None, **kwargs):
         super().__init__(*args, **kwargs)
+        if not self.is_bound and self.instance.geom:
+            self.initial["geom_geojson"] = self.instance.geom.geojson
         self._organisation = organisation
         if organisation:
             self.fields["process"].queryset = Process.objects.filter(
@@ -256,23 +272,24 @@ class TenementForm(ModelForm):
         self.fields["process"].empty_label = "Select a project..."
 
     def _post_clean(self):
-        from django.contrib.gis.geos import GEOSGeometry, MultiPolygon, Polygon
+        from django.contrib.gis.geos import MultiPolygon, Polygon
 
         if self._organisation is not None:
             self.instance.organisation = self._organisation
-        geojson = (self.cleaned_data or {}).get("geom_geojson", "").strip()
-        if geojson:
-            try:
-                geom = GEOSGeometry(geojson)
-                if isinstance(geom, Polygon):
-                    geom = MultiPolygon(geom)
-                self.instance.geom = geom
-            except Exception:
-                self.add_error("geom_geojson", "Invalid geometry — please redraw the boundary.")
+        if self.add_prefix("geom_geojson") in self.data:
+            geojson = (self.cleaned_data or {}).get("geom_geojson", "").strip()
+            if geojson:
+                try:
+                    geom = geometry_from_geojson(geojson, ("Polygon", "MultiPolygon"))
+                    self.instance.geom = MultiPolygon(geom, srid=4326) if isinstance(geom, Polygon) else geom
+                except ValueError as exc:
+                    self.add_error("geom_geojson", str(exc))
+            else:
+                self.instance.geom = None
         super()._post_clean()
 
 
-class ProspectForm(ModelForm):
+class ProspectForm(SpatialModelForm):
     latitude = forms.DecimalField(
         max_digits=10,
         decimal_places=7,
@@ -322,6 +339,11 @@ class ProspectForm(ModelForm):
 
     def __init__(self, *args, organisation=None, initial_process=None, **kwargs):
         super().__init__(*args, **kwargs)
+        if not self.is_bound and self.instance.area_geom:
+            self.initial["area_geom_geojson"] = self.instance.area_geom.geojson
+        if not self.is_bound and self.instance.geom:
+            self.initial["latitude"] = self.instance.geom.y
+            self.initial["longitude"] = self.instance.geom.x
         self._organisation = organisation  # stored for _post_clean
         if organisation:
             self.fields["process"].queryset = Process.objects.filter(
@@ -333,7 +355,7 @@ class ProspectForm(ModelForm):
         self.fields["process"].empty_label = "Select a project..."
 
     def _post_clean(self):
-        from django.contrib.gis.geos import GEOSGeometry, Point
+        from django.contrib.gis.geos import Point
 
         if self._organisation is not None:
             self.instance.organisation = self._organisation
@@ -341,17 +363,14 @@ class ProspectForm(ModelForm):
         lng = (self.cleaned_data or {}).get("longitude")
         if lat is not None and lng is not None:
             self.instance.geom = Point(float(lng), float(lat), srid=4326)
-        elif not self.instance.geom:
-            self.instance.geom = Point(0.0, 0.0, srid=4326)
-        poly_json = (self.cleaned_data or {}).get("area_geom_geojson", "").strip()
-        if poly_json:
-            try:
-                self.instance.area_geom = GEOSGeometry(poly_json, srid=4326)
-            except Exception:
-                pass  # optional field — silently skip invalid geometry
-        else:
-            # Empty string means "clear the area boundary"
-            if not self.instance.pk:
+        if self.add_prefix("area_geom_geojson") in self.data:
+            poly_json = (self.cleaned_data or {}).get("area_geom_geojson", "").strip()
+            if poly_json:
+                try:
+                    self.instance.area_geom = geometry_from_geojson(poly_json, ("Polygon",))
+                except ValueError as exc:
+                    self.add_error(None, "Prospect boundary: " + str(exc))
+            else:
                 self.instance.area_geom = None
         super()._post_clean()
 
@@ -359,7 +378,7 @@ class ProspectForm(ModelForm):
 _DATE_INPUT = forms.DateInput(attrs={"type": "date", "class": _INPUT})
 
 
-class SampleForm(ModelForm):
+class SampleForm(SpatialModelForm):
     collected_at = forms.DateField(
         required=False,
         widget=_DATE_INPUT,
@@ -422,7 +441,7 @@ class SampleForm(ModelForm):
         super()._post_clean()
 
 
-class SurveyForm(ModelForm):
+class SurveyForm(SpatialModelForm):
     geom_geojson = forms.CharField(widget=forms.HiddenInput(), required=False)
     date_from = forms.DateField(required=False, widget=_DATE_INPUT, label="Date From")
     date_to = forms.DateField(required=False, widget=_DATE_INPUT, label="Date To")
@@ -450,6 +469,8 @@ class SurveyForm(ModelForm):
 
     def __init__(self, *args, organisation=None, initial_prospect=None, **kwargs):
         super().__init__(*args, **kwargs)
+        if not self.is_bound and self.instance.geom:
+            self.initial["geom_geojson"] = self.instance.geom.geojson
         self._organisation = organisation
         if organisation:
             self.fields["process"].queryset = Process.objects.filter(
@@ -470,14 +491,15 @@ class SurveyForm(ModelForm):
         self.fields["prospect"].widget.attrs["class"] = _INPUT
 
     def _post_clean(self):
-        from django.contrib.gis.geos import GEOSGeometry
-
         if self._organisation is not None:
             self.instance.organisation = self._organisation
-        geojson = (self.cleaned_data or {}).get("geom_geojson", "").strip()
-        if geojson:
-            try:
-                self.instance.geom = GEOSGeometry(geojson, srid=4326)
-            except Exception:
-                self.add_error("geom_geojson", "Invalid geometry — please redraw the survey area.")
+        if self.add_prefix("geom_geojson") in self.data:
+            geojson = (self.cleaned_data or {}).get("geom_geojson", "").strip()
+            if geojson:
+                try:
+                    self.instance.geom = geometry_from_geojson(geojson, ("Polygon",))
+                except ValueError as exc:
+                    self.add_error("geom_geojson", str(exc))
+            else:
+                self.instance.geom = None
         super()._post_clean()

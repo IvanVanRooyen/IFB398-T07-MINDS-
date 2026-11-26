@@ -80,6 +80,7 @@ from .models import (
 from .permissions import author_required, log_view_access, role_required
 from .reporting import appendix as report_appendix
 from .reporting.exports import docx_appendix, pdf_appendix
+from .spatial import geometry_from_geojson, search_input, spatial_matches
 from .tagging import TAG_LABEL
 from .utils import chunk_text, extract_text, sha256_file
 from .workspace import bind_project, project_scope, report_series, selected_project
@@ -1797,28 +1798,25 @@ def edit_tenement(request, pk):
 def edit_process_geometry(request, pk):
     process = get_object_or_404(Process.objects.filter(_org_qs_filter(request)), pk=pk)
     if request.method == "POST":
-        from django.contrib.gis.geos import GEOSGeometry, MultiPolygon, Polygon
+        from django.contrib.gis.geos import MultiPolygon, Polygon
 
         geojson = request.POST.get("geom_geojson", "").strip()
-        if geojson:
-            try:
-                geom = GEOSGeometry(geojson)
-                if isinstance(geom, Polygon):
-                    geom = MultiPolygon(geom)
+        try:
+            if "geom_geojson" not in request.POST:
+                raise ValueError("No geometry was supplied.")
+            geom = geometry_from_geojson(geojson, ("Polygon", "MultiPolygon")) if geojson else None
+        except ValueError as exc:
+            messages.error(request, str(exc))
+        else:
+            if isinstance(geom, Polygon):
+                geom = MultiPolygon(geom, srid=4326)
+            with transaction.atomic():
                 process.geom = geom
                 process.save()
-                log_audit(
-                    request.user,
-                    AuditLog.ActionType.EDIT,
-                    process,
-                    f"Updated spatial boundary for '{process.name}'",
-                )
-                messages.success(request, "Project boundary updated.")
-                return redirect("project_detail", pk=process.pk)
-            except Exception:
-                messages.error(request, "Invalid geometry — please redraw the boundary.")
-        else:
-            messages.error(request, "No geometry provided — please draw a boundary on the map.")
+                log_audit(request.user, AuditLog.ActionType.EDIT, process,
+                          f"Updated spatial boundary for '{process.name}'")
+            messages.success(request, "Project boundary updated." if geom else "Project boundary cleared.")
+            return redirect("project_detail", pk=process.pk)
 
     initial_geojson = process.geom.json if process.geom else ""
     return render(
@@ -2227,60 +2225,48 @@ def spatial_search(request):
         { "geometry": <GeoJSON geometry object> }
         Optionally with a radius for point searches:
         { "geometry": {"type": "Point", "coordinates": [lng, lat]}, "radius": 5000 }
-        radius is in metres; internally converted to an approximate buffer in degrees.
+        radius is in metres and measured on the WGS84 spheroid.
 
     Returns an HTML partial (templates/core/partials/spatial_search_results.html)
     for injection into the map's results panel.
     """
     import json
 
-    from django.contrib.gis.geos import GEOSGeometry
-
     try:
-        body = json.loads(request.body)
-        geometry_json = body.get("geometry")
-        if not geometry_json:
-            return HttpResponseBadRequest("No geometry provided.")
-        geom = GEOSGeometry(json.dumps(geometry_json), srid=4326)
-        radius_m = body.get("radius")
-    except Exception as e:
-        return HttpResponseBadRequest(f"Invalid geometry: {e}")
+        geom, radius_m = search_input(json.loads(request.body))
+    except ValueError as exc:
+        return HttpResponseBadRequest(str(exc))
+    except (TypeError, RecursionError):
+        return HttpResponseBadRequest("Invalid spatial search input.")
 
     org_filter = _org_qs_filter(request)
-
-    # For a point + radius: buffer the point into an approximate circle
-    # (1 degree ≈ 111,111 m at the equator; acceptable approximation for Australia)
-    if geom.geom_type == "Point" and radius_m:
-        radius_deg = float(radius_m) / 111111.0
-        search_geom = geom.buffer(radius_deg)
-    else:
-        search_geom = geom
 
     ProspectModel = _get_model("core", "Prospect")
     TenementModel = _get_model("core", "Tenement")
     DrillholeModel = _get_model("core", "Drillhole")
 
     processes = (
-        Process.objects.filter(org_filter, geom__intersects=search_geom)
+        spatial_matches(Process.objects.filter(org_filter), "geom", geom, radius_m)
         .order_by("name")
         .values("id", "name", "mode")
     )
     tenements = (
-        TenementModel.objects.filter(org_filter, geom__intersects=search_geom)
+        spatial_matches(TenementModel.objects.filter(org_filter), "geom", geom, radius_m)
         .order_by("name")
         .values("id", "name")
         if TenementModel
         else []
     )
     prospects = (
-        ProspectModel.objects.filter(org_filter, geom__intersects=search_geom)
+        (spatial_matches(ProspectModel.objects.filter(org_filter), "geom", geom, radius_m)
+         | spatial_matches(ProspectModel.objects.filter(org_filter), "area_geom", geom, radius_m))
         .order_by("name")
         .values("id", "name")
         if ProspectModel
         else []
     )
     drillholes = (
-        DrillholeModel.objects.filter(org_filter, collar_location__intersects=search_geom)
+        spatial_matches(DrillholeModel.objects.filter(org_filter), "collar_location", geom, radius_m)
         .order_by("name")
         .values("id", "name", "depth")
         if DrillholeModel
@@ -2295,47 +2281,25 @@ def spatial_search(request):
     if DrillholeModel:
         drillholes = project_scope(request, drillholes)
 
-    # Find documents linked to matched spatial entities via DocLink (Group 1)
-    documents = []
+    # Include direct project/tenement associations and generic evidence links.
+    # Subqueries avoid materialising every matched record ID in Python.
+    from django.db.models import Subquery
+
     DocLinkModel = _get_model("core", "DocLink")
-    if DocLinkModel and (prospects or drillholes or processes):
-        from django.contrib.contenttypes.models import ContentType
-
-        linked_doc_ids = set()
-
-        if ProspectModel and prospects:
-            ct = ContentType.objects.get_for_model(ProspectModel)
-            ids = [str(r["id"]) for r in prospects]
-            linked_doc_ids.update(
-                DocLinkModel.objects.filter(content_type=ct, object_id__in=ids).values_list(
-                    "document_id", flat=True
-                )
-            )
-
-        if DrillholeModel and drillholes:
-            ct = ContentType.objects.get_for_model(DrillholeModel)
-            ids = [str(r["id"]) for r in drillholes]
-            linked_doc_ids.update(
-                DocLinkModel.objects.filter(content_type=ct, object_id__in=ids).values_list(
-                    "document_id", flat=True
-                )
-            )
-
-        if processes:
-            ct = ContentType.objects.get_for_model(Process)
-            ids = [str(r["id"]) for r in processes]
-            linked_doc_ids.update(
-                DocLinkModel.objects.filter(content_type=ct, object_id__in=ids).values_list(
-                    "document_id", flat=True
-                )
-            )
-
-        if linked_doc_ids:
-            documents = list(
-                Document.objects.filter(_document_filter(request), id__in=linked_doc_ids).values(
-                    "id", "title", "doc_type", "created_at"
-                )[:20]
-            )
+    related_documents = Q(process_id__in=Subquery(processes.values("id")))
+    if TenementModel:
+        related_documents |= Q(tenement_id__in=Subquery(tenements.values("id")))
+    if DocLinkModel:
+        links = Q()
+        for model, matches in ((Process, processes), (ProspectModel, prospects),
+                               (DrillholeModel, drillholes), (TenementModel, tenements)):
+            if model:
+                links |= Q(content_type=ContentType.objects.get_for_model(model),
+                           object_id__in=Subquery(matches.values("id")))
+        related_documents |= Q(pk__in=Subquery(DocLinkModel.objects.filter(links).values("document_id")))
+    documents = list(project_scope(request, Document.objects.filter(_document_filter(request)))
+                     .filter(related_documents, is_latest=True).order_by("title", "pk")
+                     .values("id", "title", "doc_type", "created_at")[:20])
 
     processes_list = list(processes[:20])
     tenements_list = list(tenements[:20])

@@ -7,7 +7,7 @@
 {% else %}
   <div class="space-y-4">
     <p class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
-      {{ total }} feature{{ total|pluralize }} found
+      {{ total }} feature{{ total|pluralize }} shown · Up to 20 per record type
     </p>
 
     {% if processes %}
@@ -16,7 +16,7 @@
       <ul class="space-y-1">
         {% for p in processes %}
         <li class="text-sm text-gray-700 dark:text-gray-300 px-2 py-1 bg-cyan-50 dark:bg-cyan-900/20 rounded flex items-center justify-between">
-          <span>{{ p.name|default:"Unnamed" }}</span>
+          <a href="{% workspace_url 'project_detail' p.id %}">{{ p.name|default:"Unnamed" }}</a>
           <span class="text-xs text-gray-400 dark:text-gray-500">{{ p.mode }}</span>
         </li>
         {% endfor %}
@@ -29,7 +29,7 @@
       <h4 class="text-sm font-bold text-purple-700 mb-1">Tenements ({{ tenements|length }})</h4>
       <ul class="space-y-1">
         {% for t in tenements %}
-        <li class="text-sm text-gray-700 dark:text-gray-300 px-2 py-1 bg-purple-50 rounded">{{ t.name|default:"Unnamed" }}</li>
+        <li class="text-sm text-gray-700 dark:text-gray-300 px-2 py-1 bg-purple-50 rounded"><a href="{% workspace_url 'tenement_detail' t.id %}">{{ t.name|default:"Unnamed" }}</a></li>
         {% endfor %}
       </ul>
     </div>
@@ -40,7 +40,7 @@
       <h4 class="text-sm font-bold text-red-700 mb-1">Prospects ({{ prospects|length }})</h4>
       <ul class="space-y-1">
         {% for pr in prospects %}
-        <li class="text-sm text-gray-700 dark:text-gray-300 px-2 py-1 bg-red-50 dark:bg-red-900/20 rounded">{{ pr.name|default:"Unnamed" }}</li>
+        <li class="text-sm text-gray-700 dark:text-gray-300 px-2 py-1 bg-red-50 dark:bg-red-900/20 rounded"><a href="{% workspace_url 'prospect_detail' pr.id %}">{{ pr.name|default:"Unnamed" }}</a></li>
         {% endfor %}
       </ul>
     </div>
@@ -52,8 +52,8 @@
       <ul class="space-y-1">
         {% for d in drillholes %}
         <li class="text-sm text-gray-700 dark:text-gray-300 px-2 py-1 bg-blue-50 dark:bg-blue-900/20 rounded flex items-center justify-between">
-          <span>{{ d.name|default:"Unnamed" }}</span>
-          {% if d.depth %}<span class="text-xs text-gray-400 dark:text-gray-500">{{ d.depth }}m</span>{% endif %}
+          <a href="{% workspace_url 'drillhole_detail' d.id %}">{{ d.name|default:"Unnamed" }}</a>
+          {% if d.depth != None %}<span class="text-xs text-gray-400 dark:text-gray-500">{{ d.depth }}m</span>{% endif %}
         </li>
         {% endfor %}
       </ul>

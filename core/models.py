@@ -1,4 +1,5 @@
 import logging
+import math
 import uuid
 from pathlib import Path
 
@@ -9,11 +10,13 @@ from django.contrib.contenttypes.models import ContentType
 from django.contrib.gis.db import models
 from django.contrib.postgres.fields import ArrayField
 from django.contrib.postgres.search import SearchVectorField
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.utils.translation import gettext_lazy as _
+
+from .spatial import validate_geometry
 
 
 class ChoiceValidationMixin:
@@ -55,6 +58,63 @@ class ValidatedChoiceModel(ChoiceValidationMixin, AutoCleanMixin, models.Model):
         abstract = True
 
 
+class SpatialRecordMixin(AutoCleanMixin):
+    """Validate ordinary model/form writes; bulk SQL still requires explicit checks."""
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        if getattr(self, "process_id", None):
+            try:
+                if self.process.organisation_id != self.organisation_id:
+                    errors["process"] = "Project must belong to the record's organisation."
+            except ObjectDoesNotExist:
+                errors["process"] = "Select an existing project."
+        if getattr(self, "prospect_id", None):
+            try:
+                if (self.prospect.process_id != self.process_id
+                        or self.prospect.organisation_id != self.organisation_id):
+                    errors["prospect"] = "Prospect must belong to the selected project and organisation."
+            except ObjectDoesNotExist:
+                errors["prospect"] = "Select an existing prospect."
+        for name, lower, upper in (("depth", 0, None), ("dip", -90, 90), ("azimuth", 0, 360)):
+            value = getattr(self, name, None)
+            if value is not None:
+                try:
+                    valid = math.isfinite(value) and value >= lower and (upper is None or value <= upper)
+                except (TypeError, OverflowError):
+                    valid = False
+                if not valid:
+                    errors[name] = f"Enter a finite value from {lower}" + (f" to {upper}." if upper is not None else " upwards.")
+        for start, end in (("date_from", "date_to"), ("date_commenced", "date_completed")):
+            first, last = getattr(self, start, None), getattr(self, end, None)
+            if first is not None and last is not None and first > last:
+                errors[end] = "End date cannot precede start date."
+        for field in self._meta.fields:
+            if isinstance(field, models.GeometryField):
+                geometry = getattr(self, field.name)
+                if geometry is not None:
+                    try:
+                        validate_geometry(geometry, ({"POINT": "Point", "POLYGON": "Polygon", "MULTIPOLYGON": "MultiPolygon"}[field.geom_type],))
+                    except ValueError as exc:
+                        errors[field.name] = str(exc)
+        if not self._state.adding:
+            if self._meta.model_name == "prospect":
+                previous = type(self).objects.filter(pk=self.pk).values("process_id", "organisation_id").first()
+                if previous and (previous["process_id"] != self.process_id
+                                 or previous["organisation_id"] != self.organisation_id):
+                    if any(getattr(self, name).exists() for name in ("drillholes", "samples", "surveys")):
+                        errors["process"] = "Move linked records before changing the prospect's project or organisation."
+            elif self._meta.model_name == "process":
+                previous = type(self).objects.filter(pk=self.pk).values("organisation_id").first()
+                if previous and previous["organisation_id"] != self.organisation_id:
+                    if any(model.objects.filter(process=self).exists() for model in
+                           (Prospect, Tenement, Drillhole, Sample, Survey, Document, SavedReport)):
+                        errors["organisation"] = "A project with linked records cannot change organisation."
+        if errors:
+            raise ValidationError(errors)
+
+
 # class Organisation(models.Model):
 class Organisation(ValidatedChoiceModel):
     class Mode(models.TextChoices):
@@ -83,7 +143,7 @@ class Organisation(ValidatedChoiceModel):
         return f"Organisation(id={self.id},name={self.name},mode={self.mode})"
 
 
-class Process(ValidatedChoiceModel):
+class Process(SpatialRecordMixin, ValidatedChoiceModel):
     class ProcessType(models.TextChoices):
         PROJECT = "PROJECT", _("Project")
         OPERATION = "OPERATION", _("Operation")
@@ -118,7 +178,7 @@ class Process(ValidatedChoiceModel):
         )
 
 
-class Prospect(models.Model):
+class Prospect(SpatialRecordMixin, models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, unique=True, null=False)
     name = models.CharField(max_length=64, null=False)
     organisation = models.ForeignKey(Organisation, on_delete=models.CASCADE)
@@ -137,6 +197,7 @@ class Prospect(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     def clean(self):
+        super().clean()
         errors = {}
         if not self.hypothesis or not self.hypothesis.strip():
             errors["hypothesis"] = "A geological hypothesis is required."
@@ -146,10 +207,6 @@ class Prospect(models.Model):
             errors["geom"] = "A mapped location is required."
         if errors:
             raise ValidationError(errors)
-
-    def save(self, *args, **kwargs):
-        self.full_clean()
-        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.name
@@ -161,7 +218,7 @@ class Prospect(models.Model):
         )
 
 
-class Tenement(models.Model):
+class Tenement(SpatialRecordMixin, models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, unique=True, null=False)
     name = models.CharField(max_length=64, null=False)
     organisation = models.ForeignKey(Organisation, on_delete=models.CASCADE)
@@ -183,7 +240,7 @@ class Tenement(models.Model):
         )
 
 
-class Drillhole(models.Model):
+class Drillhole(SpatialRecordMixin, models.Model):
     class DrillType(models.TextChoices):
         RC = "RC", _("Reverse Circulation")
         DDH = "DDH", _("Diamond Drill Hole")
@@ -1047,7 +1104,7 @@ class DocLink(models.Model):
 # SAMPLES & SURVEYS ---------------------------------
 
 
-class Sample(models.Model):
+class Sample(SpatialRecordMixin, models.Model):
     class SampleType(models.TextChoices):
         ROCK_CHIP = "ROCK_CHIP", _("Rock Chip")
         SOIL = "SOIL", _("Soil")
@@ -1081,7 +1138,7 @@ class Sample(models.Model):
         return f"{self.name} ({self.get_sample_type_display()})" if self.sample_type else self.name
 
 
-class Survey(models.Model):
+class Survey(SpatialRecordMixin, models.Model):
     class SurveyType(models.TextChoices):
         GEOPHYSICS = "GEOPHYSICS", _("Geophysics")
         SOIL_GRID = "SOIL_GRID", _("Soil Grid")

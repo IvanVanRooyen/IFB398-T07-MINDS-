@@ -8,15 +8,15 @@ Python/application/service images are pinned, local infrastructure ports are pri
 
 ## 2. Connected workspace — implemented, private review available
 
-The lighter Meridian workspace connects project → map → prospect → linked evidence → report, with role-aware left navigation, shared project scope, locally packaged assets, mobile tables/forms and manual drafting. The isolated acceptance pass covers native authoring, import/upload, worker processing, fixed-revision review and exports. The current suite passes 622 tests; browser evidence covers 66 route/viewport combinations.
+The lighter Meridian workspace connects project → map → prospect → linked evidence → report, with role-aware left navigation, shared project scope, locally packaged assets, mobile tables/forms and manual drafting. The isolated acceptance pass covers native authoring, import/upload, worker processing, fixed-revision review and exports. The current suite passes 638 tests; browser evidence covers 66 route/viewport combinations.
 
 The private preview is ready for owner feedback. Next: use that feedback to refine workflows and select representative screenshots for the repository overview. Broad assistive-technology/cross-browser validation and real-model quality remain separate from this acceptance pass.
 
-## 3. Strengthen spatial and domain integrity
+## 3. Spatial and related-record foundation — implemented
 
-Verify metre-based spatial operations and CRS transformations against known fixtures. Extend relationship and geometry validation beyond the import service. Define geological validation policies where overlaps and check assays may be legitimate.
+Radius searches now measure surface distance in metres on the WGS84 spheroid, including polygon edges and date-line searches. Geometry and ordinary model/form writes reject invalid coordinates, malformed boundaries and inconsistent project/prospect relationships. Native edits preserve unchanged geometry and support explicit clearing. The browser's radius control submits the point/radius contract rather than its visual preview polygon.
 
-Acceptance: documented expected results for spatial queries and invalid relationship/geometry cases, backed by integration tests.
+The full suite passes638 tests. [Implemented policy and limits](data/SPATIAL-INTEGRITY.md) distinguish these application guards from database-wide enforcement. Remaining work includes large-catalogue geography indexes/performance, concurrent reparenting, automatic date-line polygon cutting and geological interval/overlap policy review.
 
 ## 4. Evaluate real evidence-assisted drafting
 

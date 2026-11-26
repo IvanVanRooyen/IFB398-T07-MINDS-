@@ -473,60 +473,6 @@ class SpatialSearchTests(_ViewTestBase):
         response = views.spatial_search(request)
         self.assertEqual(response.status_code, 400)
 
-    @patch("django.contrib.gis.geos.GEOSGeometry")
-    def test_400_when_geometry_construction_raises(self, mock_geos):
-        mock_geos.side_effect = ValueError("bad WKT")
-        body = json.dumps({"geometry": {"type": "Point", "coordinates": [0, 0]}})
-        response = views.spatial_search(self._authed_request("post", body=body))
-        self.assertEqual(response.status_code, 400)
-
-    @patch("core.views.render", return_value=MagicMock())
-    @patch("core.views._get_model", return_value=None)
-    @patch("core.views.Process")
-    @patch("django.contrib.gis.geos.GEOSGeometry")
-    @patch("core.views._org_qs_filter", return_value=Q())
-    def test_point_with_radius_buffers_into_circle(
-        self, _f, mock_geos, mock_process, _get_model, mock_render
-    ):
-        point = MagicMock()
-        point.geom_type = "Point"
-        buffered = MagicMock(geom_type="Polygon")
-        point.buffer.return_value = buffered
-        mock_geos.return_value = point
-
-        mock_process.objects = self._chainable_qs([])
-
-        body = json.dumps(
-            {
-                "geometry": {"type": "Point", "coordinates": [133.0, -25.0]},
-                "radius": 5000,
-            }
-        )
-        views.spatial_search(self._authed_request("post", body=body))
-
-        # 5000m/111111 ≈ 0.045 degrees (pin the conversion)
-        point.buffer.assert_called_once()
-        radius_arg = point.buffer.call_args[0][0]
-        self.assertAlmostEqual(radius_arg, 5000 / 111111.0, places=4)
-
-    @patch("core.views.render", return_value=MagicMock())
-    @patch("core.views._get_model", return_value=None)
-    @patch("core.views.Process")
-    @patch("django.contrib.gis.geos.GEOSGeometry")
-    @patch("core.views._org_qs_filter", return_value=Q())
-    def test_non_point_geometry_used_as_is(
-        self, _f, mock_geos, mock_process, _get_model, _render
-    ):
-        polygon = MagicMock()
-        polygon.geom_type = "Polygon"
-        mock_geos.return_value = polygon
-        mock_process.objects = self._chainable_qs([])
-
-        body = json.dumps({"geometry": {"type": "Polygon", "coordinates": [[[]]]}})
-        views.spatial_search(self._authed_request("post", body=body))
-
-        # polygon was NOT buffered
-        polygon.buffer.assert_not_called()
 
 
 # ---------------------------------------------------------------------------

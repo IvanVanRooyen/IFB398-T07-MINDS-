@@ -1120,7 +1120,7 @@ class EditProcessGeometryTests(_ViewTestBase):
         mock_process.objects = self._chainable_qs([process])
         mock_get.return_value = process
 
-        views.edit_process_geometry(self._authed_request("post", data={"geom_geojson": "  "}), pk=1)
+        views.edit_process_geometry(self._authed_request("post", data={}), pk=1)
 
         mock_messages.error.assert_called_once()
         process.save.assert_not_called()
