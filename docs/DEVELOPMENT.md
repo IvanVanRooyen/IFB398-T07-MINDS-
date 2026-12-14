@@ -98,7 +98,7 @@ Commit `static/app/tailwind.css` with its source changes. CI repeats the build a
 
 `.github/workflows/ci.yml` runs on pushes and pull requests with read-only repository permissions. It checks generated frontend CSS before building the same development target, runs the same check and audit scripts, starts the development app/worker and runs the HTTP smoke check. It uses disposable credentials/volumes and cleans them even after a failure. Checkout is pinned and does not persist Git credentials.
 
-The commands are verified locally; the hosted workflow will execute when these changes are pushed. A local pass is not presented as a completed GitHub run.
+The same commands run locally and in the hosted workflow on pushes and pull requests. Check the workflow run for the exact revision being reviewed; local verification alone does not establish a hosted result.
 
 ## Optional services and cleanup
 

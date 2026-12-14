@@ -110,9 +110,9 @@ docker compose -f compose.dev.yml --profile test run --rm checks sh scripts/audi
 docker compose -f compose.dev.yml exec -T web python -m scripts.smoke
 ```
 
-The checked-in [CI workflow](.github/workflows/ci.yml) runs on pushes and pull requests. It rebuilds the locked frontend CSS and rejects generated drift, builds locked Python dependencies, checks lock/export consistency and whole-repository lint, applies migrations, checks schema drift, runs the PostGIS suite and offline evaluation, audits runtime dependencies, then checks the synthetic HTTP/worker workflow. The same commands run locally. Hosted execution begins when the workflow is pushed; no GitHub success badge is claimed from local verification.
+The checked-in [CI workflow](.github/workflows/ci.yml) runs on pushes and pull requests. It rebuilds the locked frontend CSS and rejects generated drift, builds locked Python dependencies, checks lock/export consistency and whole-repository lint, applies migrations, checks schema drift, runs the PostGIS suite and offline evaluation, audits runtime dependencies, then checks the synthetic HTTP/worker workflow. The same commands run locally and on GitHub. [Hosted workflow runs](https://github.com/IvanVanRooyen/IFB398-T07-MINDS-/actions/workflows/ci.yml) record the result for each pushed revision.
 
-The last verified suite, on 26 November 2026, passed **638 tests**, including real transaction/concurrency and seed/reset regressions. HTTP checks verify private document bytes, authenticated routes and manual drafting completed by a separate worker. Test settings use isolated files/cache and prevent real model access.
+The last verified suite, on 14 December 2026, passed **638 tests**, including real transaction/concurrency and seed/reset regressions. HTTP checks verify private document bytes, authenticated routes and manual drafting completed by a separate worker. Test settings use isolated files/cache and prevent real model access.
 
 The authored passage benchmark selects the annotated answer span in **8/10** answerable cases, compared with **2/10** for leading excerpts. Fourteen citation regression cases pass. These are synthetic development results, not independent benchmarks or measurements of real-model factual accuracy. [Evaluation scope and known misses](docs/ai/QUALITY.md).
 

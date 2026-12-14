@@ -1,6 +1,6 @@
 # Verification
 
-Last recorded application verification: **26 November 2026**. The supported Docker profile passes **638 tests** with real PostgreSQL/PostGIS, Redis and repository-owned test settings. This includes seed/reset and private-preview proxy/CSRF regressions, plus HTTP-level workspace scope, native form, map context and role-navigation coverage. Four obsolete mock-only view tests were replaced by nineteen workspace regressions.
+Last recorded application verification: **14 December 2026**. The supported Docker profile passes **638 tests** with real PostgreSQL/PostGIS, Redis and repository-owned test settings. This includes seed/reset and private-preview proxy/CSRF regressions, plus HTTP-level workspace scope, native form, map context and role-navigation coverage. Four obsolete mock-only view tests were replaced by nineteen workspace regressions.
 
 ## Reproducibility and CI
 
@@ -8,7 +8,9 @@ The application builds from the repository root with `pyproject.toml`, `uv.lock`
 
 The same `scripts/check.sh` runs locally and in `.github/workflows/ci.yml`: lock consistency, export drift, whole-repository Ruff, warning-free Django checks, migrations, model/migration drift, the PostGIS suite and offline AI evaluation. The runtime dependency advisory check is separate in `scripts/audit.sh`. It reported no known Python runtime dependency vulnerabilities at verification time; this is not an operating-system/container penetration assessment or a permanent security guarantee.
 
-A clean source-copy/fresh-volume verification covers the supported profile. The HTTP smoke check seeds twice, opens authenticated routes, downloads the exact private source bytes, verifies an anonymous download is refused and waits for a separate worker to complete a manual report job. No model or object store is needed. Hosted GitHub execution begins after push; local command/action syntax verification is not presented as a hosted run.
+A clean source-copy/fresh-volume verification covers the supported profile. The HTTP smoke check seeds twice, opens authenticated routes, downloads the exact private source bytes, verifies an anonymous download is refused and waits for a separate worker to complete a manual report job. No model or object store is needed. Hosted GitHub execution runs on pushes and pull requests; review the workflow result for the specific revision.
+
+The December dependency refresh raises the Django minimum and lock to 5.2.20, addressing the seven advisories reported against 5.2.19. The regenerated runtime export passes the advisory audit. See the [Django security release notes](https://docs.djangoproject.com/en/5.2/releases/5.2.20/).
 
 ## Application coverage
 
