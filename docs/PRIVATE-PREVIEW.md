@@ -28,6 +28,8 @@ docker compose -f compose.dev.yml -f compose.preview.yml up --build -d
 
 The overlay keeps the loopback-only binding (`WEB_PORT`, default 8000; this server uses 18000 because 8000 is occupied) and private database/cache/storage. It disables debug, accepts only the specified hostname, trusts the HTTPS scheme supplied by the loopback tunnel, enables secure session/CSRF cookies and trusts the precise HTTPS origin for CSRF. The temporary development server's `--insecure` flag serves static files with debug disabled; it does not disable the HTTPS/cookie settings. This is a temporary preview, not the production-server configuration.
 
+The preview's database, cache, web app and report worker use `restart: unless-stopped`, so Docker restarts them after a daemon/host restart or process exit. The migration service remains a one-shot task. Explicitly stopping the stack keeps it stopped until it is started again. Restart policies do not replace health checks, backups or monitoring; a process that stays running but becomes unhealthy still needs investigation.
+
 Seeding is disabled in the HTTPS profile. To initialise synthetic data deliberately, run the local-only seed command in a separate CLI process:
 
 ```bash

@@ -4,10 +4,15 @@ x-preview-env: &preview-env
   PREVIEW_HOSTNAME: ${PREVIEW_HOSTNAME:?Set the confirmed preview hostname in .env}
 
 services:
+  db:
+    restart: unless-stopped
+  redis:
+    restart: unless-stopped
   migrate:
     environment:
       <<: *preview-env
   web:
+    restart: unless-stopped
     environment:
       <<: *preview-env
     # Serve package static files with debug disabled for this temporary preview.
